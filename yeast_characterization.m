@@ -2,6 +2,11 @@ clc
 close all
 clearvars
 
+% tässä nyt vaan esimerkki, jos lähdetään jotenkin näin rakentaa
+    includeFolders = genpath('mcmcstat-master'); % kaikki alikansiot
+    addpath( includeFolders );
+
+
 % Parametrit
 theta_s = linspace(0, pi/32, 128); % 956nm - 1200nm testinä
 itot = zeros(1,128);
