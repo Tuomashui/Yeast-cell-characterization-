@@ -2,10 +2,10 @@ clc
 close all
 clearvars
 
-Y = load('DATA\turbo_kilju_täysi.mat');
-Y = Y.data{10:500:50000, 2:end};  % T x P the original big data
-%Y = GP_fun(Y);
-Y = normalize(Y,1,"zscore");
+Y = load('DATA\Ydata.mat');
+Y = Y.Y;
+Y = GP_fun(Y);
+%Y = normalize(Y,1,"zscore");
 % s_ref1 = load('alc_ref21.mat');
 % s_ref1 = s_ref1.alcohol_21(24:end,2);
 % yeastwater = load("yeast_water.mat");
@@ -13,31 +13,35 @@ Y = normalize(Y,1,"zscore");
 % s_ref2 = yeastwater;
 t = linspace(0,100,size(Y,1))';  % T x 1
 [coeff, score, latent] = pca(Y);
+%size(score(:,1))
+%size(coeff(:,1)')
 pc1 = score(:,1) * coeff(:,1)';
 
-Y = pc1;
+Y = pc1(1:end-9000, :);
 
 %%
 tic
-nsimu = 100;
-burn  = 10;
-npar  = 3;   %[mu sigma 
-%           %scale noise baseline]
+nsimu = 15000;
+burn  = 3000;
+npar  = 5;   %[mu sigma 
+% %scale noise baseline]
 chain = zeros(nsimu,npar);
 acc   = zeros(nsimu,1);
 
-
-chain(1,:) = []
-    %, log(0.4), log(0.7)];
+%     theta_s = theta(1); %0.0142475696 degree
+%    C_mu = theta(2); % log(5) cell average
+%    C_sigma = theta(3) %0.3; % cell variance
+%    baseline = theta(4);
+chain(1,:) = [log(0.001), log(2), log(1), 0, log(1.01)];
 
 
 % Ehdotuskovarianssi
 qcov = diag([ ...
-    0.05^2, ... %
-    0.05^2, ... %
-    0.05^2, ... % 
-    %0.05^2, ... % 
-    %0.05^2, ... % 
+    0.08^2, ... %
+    0.08^2, ... %
+    0.08^2, ... % 
+    0.08^2, ... % 
+    0.08^2, ... % 
 ]);
 R = chol(qcov);
 
@@ -67,83 +71,71 @@ chain = chain(burn:end,:);
 acc_rate = mean(acc(burn:end));
 fprintf('AMH accept ratio: %.1f %%\n',100*acc_rate)
 
-    
-mu       = exp(chain(:,1));
-sigma    = exp(chain(:,2));
-scale    = exp(chain(:,3));
-sigma_n  = exp(chain(:,4));
-baseline = exp(chain(:,5));
-lambda = linspace(900, 1700, size(Y,2));  % NIR spektri
 
-m = 1.41;   % refractive index (yeast)
-m_mu       = median(mu);
-m_sigma    = median(sigma);
-m_scale    = median(scale);
-m_sigma_n  = median(sigma_n);
-m_baseline = median(baseline);
-% --- size distribution ---
-D = linspace(0.01,6,size(Y,2));
+theta = exp(chain(:,1));        m_theta = median(theta);
+C_mu = exp(chain(:,2));         m_mu = median(C_mu);
+C_sigma = exp(chain(:,3));      m_sigma= median(C_sigma);
+baseline = exp(chain(:,4));     m_baseline = median(baseline);
+lambda = exp(chain(:,4));     m_lambda = median(lambda);
+% angle and wavelength
+theta_s = linspace(0, m_theta, 128);
+%lambda = 1;
+% Cell distribution
+D = linspace(1,20,128); % diameter
 r = D/2;
-disp('haloo')
-N = lognpdf(D,m_mu,m_sigma);
-N = N ./ trapz(D,N);
+N = lognpdf(D, m_mu, m_sigma);
+N = N ./ trapz(D, N);
 
-% --- forward model over wavelength ---
-theta_s = pi/4;   % fixed detection geometry (NIR detector)
+x_vec = 2*pi*r ./ m_lambda;
+I = zeros(1,128);
+for i = 1:size(theta_s,2)
+    thetai = theta_s(:,i);
+    % Mie
+    [an, bn] = mie_ab(x_vec);
+    [i1, i2] = mieIntensity(thetai, an, bn); % eivät olleet ihan triviaaleja funktioita 
+    I_mie = 0.5 * (i1 + i2);
+    I_weighted = N .* I_mie;
+    I_total = trapz(D, I_weighted);
+    I(i) = I_total; % tallentaa jokaisen integraalin arvon omaan listaan
+end
 
-I_tot = zeros(1, length(lambda));
-
-% size parameter kaikille D-arvoille kerralla
-x_vec = 2*pi*r ./ lambda;
-% Mie-kertoimet yhdelle koolle
-[an, bn] = mie_ab(m, x_vec);
-% sironta yhdelle koolle
-[I1, I2] = mieIntensity(theta_s, an, bn);
-% polarisoimaton intensiteetti
-I_scatter = 0.5 * (I1 + I2);
-% painotus kokojakaumalla
-I_lambda = N * I_scatter;
-% --- forward model output ---
-Yhat = m_baseline + m_scale * I_lambda.*Y.*score(:,1);
+%%
+Yhat = score(:,1)*I + m_baseline;
+plot(Yhat')
+hold on; plot(Y(245,:), 'r--');
 
 %% Functions
 
 function ll = loglikelihood(theta, Y, score)
-
     % theta = [mu sigma scale noise baseline]
-    scale    = exp(theta(1));
-    sigma_n  = exp(theta(2));
-    baseline = exp(theta(3));
-    
-
-    % Parametrit
-    lambda = 1;
-    
-    theta_s = 2/pi;
-    D = linspace(1,20,1280);
+    theta_s = linspace(0, exp(theta(1)), 128); %0.0142475696 degree
+    C_mu = exp(theta(2)); % log(5) cell average
+    C_sigma = exp(theta(3)); %0.3; % cell variance
+    baseline = theta(4);
+    lambda = exp(theta(5));
+    D = linspace(1,20,128); % diameter
     r = D/2;
-    mu = log(5);
-    sigma = 0.3;
-    %%%%%%%%%%%%%%%%%%%%%%%%%%
-    N = lognpdf(D, mu, sigma);
+    N = lognpdf(D, C_mu, C_sigma);
     N = N ./ trapz(D, N);
-    
-    % size param
     x_vec = 2*pi*r ./ lambda;
-    
-    % Mie
-    [an, bn] = mie_ab(x_vec);
-    [i1, i2] = mieIntensity(theta_s, an, bn);
-    
-    I_mie = 0.5 * (i1 + i2);
-    I_weighted = N .* I_mie;
-    I_total = trapz(D, I_weighted);
-
-
+    I = zeros(1,128);
+    for i = 1:size(theta_s,2)
+        thetai = theta_s(:,i);
+        % Mie
+        [an, bn] = mie_ab(x_vec);
+        [i1, i2] = mieIntensity(thetai, an, bn); % eivät olleet ihan triviaaleja funktioita 
+        I_mie = 0.5 * (i1 + i2);
+        I_weighted = N .* I_mie;
+        I_total = trapz(D, I_weighted);
+        I(i) = I_total; % tallentaa jokaisen integraalin arvon omaan listaan
+    end
+    %size(I')
+    %size(score(:,1))
+    Yhat = I + baseline;
     E = Y - Yhat;
    
-    ll = -0.5 * sum(E.^2) / sigma_n^2 ...
-         - N * log(sigma_n) ...
+    ll = -0.5 * sum(E.^2) / C_sigma^2 ...
+         - N * log(C_sigma) ...
          - N/2 * log(2*pi);
 end
 
