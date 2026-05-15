@@ -8,7 +8,10 @@ clearvars
 
 
 % Parametrit
-theta_s = linspace(0, pi/32, 128); % 956nm - 1200nm testinä
+% jos tämä on kulma radiaaneina, niin 2pi on koko pallon ympäri tms, ehkä
+% pelkkä pi riittäisi, koska interferenssikuvio taitaa olla symmetrinen
+% tuossa kun on tarpeeksi "sample" pisteitä niin tulee ihan nätti käppyrä
+theta_s = linspace(0, 2*pi, 3*1024); %linspace(0, pi/32, 128); % 956nm - 1200nm testinä
 lambda = 0.985;
 itot = zeros(1,128);
 D = linspace(1,15,128);
