@@ -1,7 +1,7 @@
 function [an,bn] = mie_ab(x_vec)
     m = 1.41;   % refractive index (yeast)
     %nMax = round(x + 4*x^(1/3) + 2);
-    Nmax = 3; % tämän muuttaminen vaikuttaa melko erikoisesti. Ymmärsin että tämä määrää, kuinka monta Mie-sarjan termiä otetaan mukaan laskuun.
+    Nmax = 5; % tämän muuttaminen vaikuttaa melko erikoisesti. Ymmärsin että tämä määrää, kuinka monta Mie-sarjan termiä otetaan mukaan laskuun.
     n = (1:Nmax).';     % N×1
     x = x_vec(:).';     % 1×M
     mx = m .* x;
@@ -34,10 +34,10 @@ function [an,bn] = mie_ab(x_vec)
     xi_x_der   = xi_x_prev   - (n./X)  .* xi_x;
 
     % --- Mie coefficients ---
-    an = (m .* psi_mx .* psi_x_der - psi_x .* psi_mx_der) ./ ...
-         (m .* psi_mx .* xi_x_der  - xi_x  .* psi_mx_der);
+    an = real((m .* psi_mx .* psi_x_der - psi_x .* psi_mx_der) ./ ...
+         (m .* psi_mx .* xi_x_der  - xi_x  .* psi_mx_der));
 
-    bn = (psi_mx .* psi_x_der - m .* psi_x .* psi_mx_der) ./ ...
-         (psi_mx .* xi_x_der  - m .* xi_x .* psi_mx_der);
+    bn = real((psi_mx .* psi_x_der - m .* psi_x .* psi_mx_der) ./ ...
+         (psi_mx .* xi_x_der  - m .* xi_x .* psi_mx_der));
 
 end

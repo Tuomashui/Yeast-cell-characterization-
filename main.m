@@ -5,18 +5,9 @@ clearvars
 Y = load('DATA\Ydata.mat');
 Y = Y.Y;
 Y = GP_fun(Y);
-%Y = normalize(Y,1,"zscore");
-% s_ref1 = load('alc_ref21.mat');
-% s_ref1 = s_ref1.alcohol_21(24:end,2);
-% yeastwater = load("yeast_water.mat");
-% yeastwater = yeastwater.yeast_water();
-% s_ref2 = yeastwater;
 t = linspace(0,100,size(Y,1))';  % T x 1
 [coeff, score, latent] = pca(Y);
-%size(score(:,1))
-%size(coeff(:,1)')
 pc1 = score(:,1) * coeff(:,1)';
-
 Y = pc1(245, :);
 
 %%
