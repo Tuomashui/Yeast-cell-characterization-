@@ -17,4 +17,5 @@ function emsc = emsc_fun(data)
         % Extended MSC
         emsc(:, i) = (Y - msc_a(i) - d1(i)*lambda - d2(i)*lambda.^2) / msc_b(i);
     end
+    emsc = mean(emsc);
 end

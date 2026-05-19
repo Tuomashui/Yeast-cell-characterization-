@@ -5,65 +5,13 @@ clearvars
 % tässä nyt vaan esimerkki, jos lähdetään jotenkin näin rakentaa
     includeFolders = genpath('mcmcstat-master'); % kaikki alikansiot
     addpath( includeFolders );
-
-
-% Parametrit
-% jos tämä on kulma radiaaneina, niin 2pi on koko pallon ympäri tms, ehkä
-% pelkkä pi riittäisi, koska interferenssikuvio taitaa olla symmetrinen
-% tuossa kun on tarpeeksi "sample" pisteitä niin tulee ihan nätti käppyrä
-
-theta_s = linspace(0, pi, 2*1024); %linspace(0, pi/32, 128); % 956nm - 1200nm testinä
-lambda = 5;
-itot = zeros(1,128);
-D = linspace(1,15,128);
-r = D/2;
-mu = log(5);
-sigma = 0.3;
-N = lognpdf(D, mu, sigma);
-N = N ./ trapz(D, N);
-%%%%%%%%%%%%%%%%%%%%%%%%%%
-% size param
-x_vec = 2*pi*r / lambda;
-k = 2*pi / lambda;
-for i = 1:size(theta_s,2)
-    theta = theta_s(:,i);
-    % Mie
-    [an, bn] = mie_ab(x_vec);
-    [i1, i2] = mieIntensity(theta, an, bn); % eivät olleet ihan triviaaleja funktioita 
-    I_mie = (i1 + i2) / 2*k^2;
-    I_weighted = N .* I_mie;
-    I_total = trapz(D, I_weighted);
-    itot(i) = I_total; % tallentaa jokaisen integraalin arvon omaan listaan
-end
-plot(theta_s, itot, 'LineWidth',2)
-title('Total intensity')
-xlabel('angle')
-ylabel('Intensity')
-
-
-fprintf('Total intensity = %g\n', I_total);
-figure; hold on; grid on;
-subplot(1,3,1)
-plot(D, N, 'LineWidth',2)
-xlabel('Diameter (\mum)')
-ylabel('N(D)')
-title('Cell size distribution')
-subplot(1,3,2)
-plot(D, I_weighted, 'LineWidth',2)
-xlabel('Diameter (\mum)')
-ylabel('Weighted scattering')
-title('Cell size distribution')
-
-
-%%
+%
 Y = load('DATA\Ydata.mat');
 Y = Y.Y;
 Y = GP_fun(Y);
 
 t = linspace(0,100,size(Y,1))';
-[coeff, score, latent] = pca(Y);
-pc1 = score(:,1) * coeff(:,1)';
-Y = pc1(245,:);
+Y = Y(10000,:);
 
 % DATA
 data.ydata = Y;
@@ -71,20 +19,53 @@ data.xdata = t;
 
 % MODEL
 model.ssfun    = @ssfun;
-model.sigma2 = 0.05;
+model.sigma2 = 1;
 model.N      = length(Y);
 
 %PARAMS
+%{'par1',initial, min, max, pri_mu, pri_sig, targetflag, localflag}
 params = {
-    {'par1', 0.5, 0, 1}
+    {'D', 5, 0.1, 20};
+    {'mu', 1, 0.1, 5};
+    {'sigma', 1, 0.01, 2};
+    {'amplitude', 1, 0.1, 10};
 };
 
 % OPTIONS
-options.nsimu      = 100;
-options.qcov       = 0.5;
+options.nsimu      = 15000;
+options.qcov       = [0.001; 0.001; 0.001; 0.001];
 options.method     = 'mh';
-options.verbosity  = 1;
-options.burnintime = 10;
+options.verbosity  = 0;
+options.burnintime = 4000;
 
 % RUN MCMC
 [results, chain, s2chain] = mcmcrun(model, data, params, options);
+
+%%
+% Tein nyt tolle hiivan solukoolle tämmösen samanlaisen options rakenteen
+% niin ehkä helpompi muutella jatkossa mikä on optimoitava theta jne.
+
+med_chain = median(chain);
+
+options.D = med_chain(1);
+options.mu = med_chain(2);
+options.sigma = med_chain(3);
+amplitude = med_chain(4);
+[itot, N, D] = totalintensity_fun(options);
+
+figure; hold on; grid on;
+
+subplot(1,3,1)
+plot(D, N, 'LineWidth', 2)
+xlabel('Diameter (\mum)')
+ylabel('N(D)')
+title('Cell size distribution')
+
+subplot(1,3,3)
+plot(1:128, itot+amplitude, 'LineWidth', 2)
+hold on
+plot(1:128, Y, 'LineWidth', 2)
+title('Total intensity spectrum')
+xlabel('Wavelength index')
+ylabel('Intensity')
+legend('model','data')

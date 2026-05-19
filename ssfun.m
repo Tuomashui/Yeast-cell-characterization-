@@ -1,9 +1,17 @@
 function ss = ssfun(theta, data)
 
-y = data.ydata;
-
-model_y = theta(1) * ones(size(y));
-
-ss = sum((y - model_y).^2);
+    options.lambda = linspace(0.956, 1.702, 128);
+    options.D = theta(1);
+    options.mu = theta(2);
+    options.sigma = theta(3);
+    amplitude = theta(4);
+    y = data.ydata;
+    [itot,~,~] = totalintensity_fun(options);
+    %baseline = emsc_fun(y);
+    %size(baseline)
+    model_y = itot + amplitude;
+   
+    ss = sum((y - model_y).^2);
+    %disp(ss);
 
 end
