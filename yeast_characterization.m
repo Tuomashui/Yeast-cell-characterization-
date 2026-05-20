@@ -29,11 +29,12 @@ params = {
     {'mu', 1, 0.1, 5};
     {'sigma', 1, 0.01, 2};
     {'amplitude', 1, 0.1, 10};
+    {'theta', pi/2, 0, pi};
 };
 
 % OPTIONS
-options.nsimu      = 15000;
-options.qcov       = [0.001; 0.001; 0.001; 0.001];
+options.nsimu      = 30000;
+options.qcov       = [0.01; 0.01; 0.01; 0.01; 0.001];
 options.method     = 'mh';
 options.verbosity  = 0;
 options.burnintime = 4000;
@@ -51,6 +52,7 @@ options.D = med_chain(1);
 options.mu = med_chain(2);
 options.sigma = med_chain(3);
 amplitude = med_chain(4);
+options.theta_s = med_chain(5);
 [itot, N, D] = totalintensity_fun(options);
 
 figure; hold on; grid on;

@@ -5,6 +5,7 @@ function ss = ssfun(theta, data)
     options.mu = theta(2);
     options.sigma = theta(3);
     amplitude = theta(4);
+    options.theta_s = theta(5);
     y = data.ydata;
     [itot,~,~] = totalintensity_fun(options);
     %baseline = emsc_fun(y);
