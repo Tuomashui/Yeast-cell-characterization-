@@ -7,7 +7,7 @@ options.Dmax = 20;
 options.mu = 2;
 options.sigma = 1;
 amplitude = 0;
-options.theta_s = linspace(0,pi,200);
+options.theta_s = linspace(0,pi-0.01,200); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
 tic
 [itot, N, D, I1, I2] = totalintensity_fun(options);
 toc
@@ -20,3 +20,6 @@ title('Cell size distribution')
 
 figure;
 mesh(options.lambda, options.theta_s, log(itot));
+xlabel('Lambda')
+ylabel('angle')
+zlabel('Intensity')
