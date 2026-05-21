@@ -19,25 +19,21 @@ data.xdata = t;
 
 % MODEL
 model.ssfun    = @ssfun;
-model.sigma2 = 1;
+model.sigma2 = 0.5;
 model.N      = length(Y);
 
 %PARAMS
 %{'par1',initial, min, max, pri_mu, pri_sig, targetflag, localflag}
 params = {
     {'D', 5, 0.1, 20};
-    {'mu', 1, 0.1, 5};
-    {'sigma', 1, 0.01, 2};
-    {'amplitude', 1, 0.1, 10};
-    {'theta', pi/2, 0, pi};
 };
 
 % OPTIONS
-options.nsimu      = 30000;
-options.qcov       = [0.01; 0.01; 0.01; 0.01; 0.001];
+options.nsimu      = 30;
+options.qcov       = [0.01];
 options.method     = 'mh';
 options.verbosity  = 0;
-options.burnintime = 4000;
+options.burnintime = 1;
 
 % RUN MCMC
 [results, chain, s2chain] = mcmcrun(model, data, params, options);
@@ -48,11 +44,14 @@ options.burnintime = 4000;
 
 med_chain = median(chain);
 
-options.D = med_chain(1);
-options.mu = med_chain(2);
-options.sigma = med_chain(3);
-amplitude = med_chain(4);
-options.theta_s = med_chain(5);
+%options.theta_s = options.theta;
+options.matrixSize = 10;
+options.lambda = 0.5; %  linspace(0.500,1.1,options.matrixSize);
+options.D = med_chain(:,1);
+options.mu = 2;
+options.sigma = 1;
+amplitude = 0;
+options.theta_s = 0;
 [itot, N, D] = totalintensity_fun(options);
 
 figure; hold on; grid on;
@@ -64,7 +63,7 @@ ylabel('N(D)')
 title('Cell size distribution')
 
 subplot(1,3,3)
-plot(1:128, itot+amplitude, 'LineWidth', 2)
+plot(1:options.matrixSize, itot+amplitude, 'LineWidth', 2)
 hold on
 plot(1:128, Y, 'LineWidth', 2)
 title('Total intensity spectrum')

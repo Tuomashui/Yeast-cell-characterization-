@@ -1,11 +1,12 @@
 function ss = ssfun(theta, data)
 
-    options.lambda = linspace(0.956, 1.702, 128);
+    options.lambda = 0.500;
+    options.matrixSize = 128;
     options.D = theta(1);
-    options.mu = theta(2);
-    options.sigma = theta(3);
-    amplitude = theta(4);
-    options.theta_s = theta(5);
+    options.mu = 0.3;
+    options.sigma = 1;
+    amplitude = 1;
+    options.theta_s = 0.002;
     y = data.ydata;
     [itot,~,~] = totalintensity_fun(options);
     %baseline = emsc_fun(y);

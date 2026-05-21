@@ -1,5 +1,4 @@
 function [I1, I2, S1, S2] = mieIntensity(theta, an, bn)
-
     Nmax = length(an);
     mu = cos(theta);
     S1 = zeros(size(theta));
@@ -15,7 +14,7 @@ function [I1, I2, S1, S2] = mieIntensity(theta, an, bn)
         % Mie amplitudes
         S1 = S1 + coeff .* (an(n) .* pi_n + bn(n) .* tau_n);
         S2 = S2 + coeff .* (an(n) .* tau_n + bn(n) .* pi_n);
-    
+        
         % rekursio pi_n:lle
         pi_np1 = ((2*n + 1)/(n + 1)) .* mu .* pi_n - (n/(n + 1)) .* pi_nm1;
         pi_nm1 = pi_n;
