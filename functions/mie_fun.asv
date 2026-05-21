@@ -1,0 +1,81 @@
+
+function [I1, I2, S1, S2] = mie_fun(m, L, theta, lambda, a)
+
+
+
+    alpha = 2*pi*a/lambda;
+    alpha = alpha .* ones(size(theta));
+
+
+    pi_L = pi_L_fun(theta);
+    tau_L = tau_L_fun(theta);
+    a_L = a_L_fun(m, L, theta);
+    b_L = b_L_fun(m, L, theta);
+
+    coeff = (2*L + 1) / (L*(L+1));
+    S1 = sum( coeff .* (a_L.*pi_L + b_L.*tau_L));
+    S2 = sum( coeff .* (a_L.*tau_L + b_L.*pi_L));
+
+    I1 = abs(S1)^2;
+    I2 = abs(S2)^2;
+        
+end
+
+function pi_L = pi_L_fun(theta)
+    P = legendre(1,theta);
+    pi_L = P*cos(theta) ./ sin(theta);
+end
+
+function tau_L = tau_L_fun(theta)
+    P = legendre(1,theta);
+    tau_L_temp = P * cos(theta);
+    tau_L = gradient(tau_L_temp);
+end
+
+function a_L = a_L_fun(m, L, theta)
+    phi_L = phi_L_fun(L,theta);
+    ksi_L = ksi_L_fun(L, theta);
+    dphi = dphi_fun
+    dksi = dksi_fun
+
+    a_L = (phi_L*(dphi/phi_L) - m*dphi_L) / (ksi_L*(dphi/phi_L) - m*dksi_L);
+end
+
+function b_L = b_L_fun(m, L, theta)
+    phi_L = phi_L_fun(L, theta);
+    ksi_L = ksi_L_fun(L, theta);
+
+    b_L = (m*phi_L - phi_L) / (m*ksi_L - ksi_L);
+end
+
+
+
+function phi_L = phi_L_fun(L, alpha)
+    z = alpha;
+    phi_L = sqrt(pi*z/2) .* besselj(L + 0.5, z);
+end
+
+function chi_L = chi_theta(L, alpha)
+    z = alpha;
+    chi_L = -sqrt(pi*z/2) .* besselh(L + 0.5, 2, z);
+end
+
+function ksi_L = ksi_L_fun(L, alpha)
+    phiL = phi_theta(L, alpha);
+    chiL = chi_theta(L, alpha);
+    ksi_L = phiL + 1i*chiL;
+
+end
+
+
+function dphi = dphi_fun(L, alpha)
+    h = 1e-6;
+    dphi = (phi_L_fun(L, alpha + h) - phi_L_fun(L, alpha - h) ) ./ (2*h);
+
+end
+
+
+function dxi = dksi_fun(L, alpha)
+    h = 1e-6;
+    dxi = (ksi_L_fun(L, alpha + h) - ksi_L_fun(L, alpha - h) ) ./ (2*h);
+end

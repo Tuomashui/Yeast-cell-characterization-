@@ -1,0 +1,34 @@
+function [I1, I2, S1, S2] = mieIntensity(theta, a, b)
+    Nmax = length(a);
+    mu = cos(theta);
+    S1 = zeros(size(theta));
+    S2 = zeros(size(theta));
+    % alustetaan kulmafunktiot
+    pi_nm1 = zeros(size(theta));
+    pi_L = ones(size(theta));
+    
+    for l = 1:Nmax
+        % tau_n
+        tau_n = l .* mu .* pi_L - (l + 1) .* pi_nm1;
+
+
+
+        L = (2*l + 1) / (l*(l+1));
+        S1 = S1 + L .* (a(l).*pi_L + b(l).*tau_n);
+        S2 = S2 + L .* (a(l).*tau_n + b(l).*pi_L);
+        
+        % rekursio pi_n:lle
+        pi_np1 = ((2*l + 1)/(l + 1)) .* mu .* pi_L - (l/(l + 1)) .* pi_nm1;
+        pi_nm1 = pi_L;
+        pi_L = pi_np1;
+    end
+    % intensiteetit
+    I1 = abs(S1).^2;
+    I2 = abs(S2).^2;
+
+end
+
+
+function piVal = pi_L(theta)
+    P = legendre(1,)
+end
