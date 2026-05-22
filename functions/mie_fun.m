@@ -1,7 +1,7 @@
 
-function [I_mie, I1, I2] = mie_fun(L, theta, lambda, ~)
+function [I_mie, I1, I2] = mie_fun(L, theta, lambda, r)
     m = 1.33;
-    r = 2;
+    % r = 2;
     alpha = 2*pi*r/lambda;
 
 
