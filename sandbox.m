@@ -2,6 +2,13 @@ clc
 close all
 clearvars
 
+    includeFolders = genpath('mcmcstat-master'); % kaikki alikansiot
+    addpath( includeFolders );
+
+    includeFolders = genpath('functions'); % kaikki alikansiot
+    addpath( includeFolders );
+
+
 options.lambda = linspace(0,1.8,200);
 options.Dmax = 20;
 options.mu = 2;
