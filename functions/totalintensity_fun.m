@@ -1,5 +1,5 @@
-function [itot, N, D, I1, I2] = totalintensity_fun(options)
-    D = linspace(0.1, options.Dmax, 20);
+function itot = totalintensity_fun(options)
+    D = 0.01:options.Dresolution:25;
     r = D/2;
     L = 1;
     N = lognpdf(D, options.mu, options.sigma);
@@ -14,12 +14,10 @@ function [itot, N, D, I1, I2] = totalintensity_fun(options)
         for z = 1:length(D)
             r = D(z)/2;
         [I_mie, I1, I2] = mie_fun(L, theta, lambda, r);
-        I_weighted = N(z) .* I_mie; % pitää varmaan normalisoida D pisteiden määrällä tms
+        I_weighted = N(z) .* I_mie / length(D); % pitää varmaan normalisoida D pisteiden määrällä tms
         I_sum = I_sum + I_weighted;
         end
-        itot(i,j) = I_sum;
-        % itot(i,j) = trapz(D, I_weighted);
-                % itot(i,j) = trapz(I_weighted);
+        itot(i,j) = real(I_sum);
         end
     end
 end

@@ -8,8 +8,6 @@ clearvars
 %
 Y = load('DATA\Ydata.mat');
 Y = Y.Y;
-Y = GP_fun(Y);
-
 t = linspace(0,100,size(Y,1))';
 Y = Y(10000,:);
 
@@ -24,13 +22,20 @@ model.N      = length(Y);
 
 %PARAMS
 %{'par1',initial, min, max, pri_mu, pri_sig, targetflag, localflag}
+    % options.Dresolution = theta(1); % MAX 5
+    % options.mu = theta(2);
+    % options.sigma = theta(3);
+    % I0 = theta(4);
 params = {
-    {'D', 5, 0.1, 20};
+    {'Dresolution', 0.1, 0.01, 5};
+    {'Dmu', 5, 0.1, 20};
+    {'Dsigma', 1, 0.01, 1.5};
+    {'I0', 0, -5, 5};
 };
 
 % OPTIONS
-options.nsimu      = 30;
-options.qcov       = [0.01];
+options.nsimu      = 10;
+options.qcov       = [0.01; 0.01; 0.01; 0.01];
 options.method     = 'mh';
 options.verbosity  = 0;
 options.burnintime = 1;
@@ -44,29 +49,15 @@ options.burnintime = 1;
 
 med_chain = median(chain);
 
-%options.theta_s = options.theta;
-options.matrixSize = 10;
-options.lambda = 0.5; %  linspace(0.500,1.1,options.matrixSize);
-options.D = med_chain(:,1);
-options.mu = 2;
-options.sigma = 1;
-amplitude = 0;
-options.theta_s = 0;
+
+options.lambda = linspace(0.95, 1.7, 128);
+options.Dresolution = med_chain(:,1);
+options.mu = med_chain(:,2);
+options.sigma = med_chain(:,3);
+I0 = med_chain(:,4);
+options.theta_s = pi/3;
 [itot, N, D] = totalintensity_fun(options);
-
+Absorbance = -log(itot./I0);
 figure; hold on; grid on;
-
-subplot(1,3,1)
-plot(D, N, 'LineWidth', 2)
-xlabel('Diameter (\mum)')
-ylabel('N(D)')
-title('Cell size distribution')
-
-subplot(1,3,3)
-plot(1:options.matrixSize, itot+amplitude, 'LineWidth', 2)
-hold on
-plot(1:128, Y, 'LineWidth', 2)
-title('Total intensity spectrum')
-xlabel('Wavelength index')
-ylabel('Intensity')
-legend('model','data')
+plot(options.lambda, Absorbance)
+plot(options.lambda, Y)
