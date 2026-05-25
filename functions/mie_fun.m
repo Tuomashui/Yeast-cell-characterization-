@@ -4,7 +4,6 @@ function [I_mie, I1, I2] = mie_fun(L, theta, lambda, r)
     % r = 2;
     alpha = 2*pi*r/lambda;
 
-
     pi_L = pi_L_fun(L, theta);
     tau_L = tau_L_fun(L, theta);
 
@@ -17,24 +16,22 @@ function [I_mie, I1, I2] = mie_fun(L, theta, lambda, r)
 
     I1 = abs(S1)^2;
     I2 = abs(S2)^2;
-    %size(I1)
-    %size(I2)
-    %size(alpha)
+
     I_mie = (I1 + I2) ./ (2*alpha.^2);
 end
 
 function pi_L = pi_L_fun(L, theta)
     mu = cos(theta);
     P = legendre(L ,mu);
-    pi_L = P*cos(theta) ./ sin(theta);
+    pi_L = P*mu ./ sin(theta);
 end
 
 %*************************************%
 function tau_L = tau_L_fun(L, theta)
     mu = cos(theta);
     P = legendre(L,mu);
-    tau_L_temp = P * cos(theta);
-    tau_L = gradient(tau_L_temp);
+    %tau_L_temp = P * cos(theta);
+    tau_L = -cos(theta);
 end
 
 %*************************************%

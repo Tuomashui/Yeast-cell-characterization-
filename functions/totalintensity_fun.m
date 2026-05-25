@@ -17,7 +17,7 @@ function itot = totalintensity_fun(options)
         I_weighted = N(z) .* I_mie / length(D); % pitää varmaan normalisoida D pisteiden määrällä tms
         I_sum = I_sum + I_weighted;
         end
-        itot(i,j) = real(I_sum);
+        itot(i,j) = I_sum;
         end
     end
 end
