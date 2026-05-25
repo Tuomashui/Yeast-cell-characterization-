@@ -1,5 +1,5 @@
 
-function [I_mie, I1, I2] = mie_fun(L, theta, lambda, r)
+function [I_mie, K_abs, K_ext, K_sca] = mie_fun(L, theta, lambda, r)
     m = 1.33;
     % r = 2;
     alpha = 2*pi*r/lambda;
@@ -16,22 +16,33 @@ function [I_mie, I1, I2] = mie_fun(L, theta, lambda, r)
 
     I1 = abs(S1)^2;
     I2 = abs(S2)^2;
-
+    K_ext = (2/alpha.^2) * sum((2*L+1) .* real(a_L+b_L));
+    K_sca = (2/alpha.^2) * sum((2*L+1) .* (abs(a_L).^2 + abs(b_L).^2));
+    K_abs = K_ext - K_sca;
     I_mie = (I1 + I2) ./ (2*alpha.^2);
 end
 
 function pi_L = pi_L_fun(L, theta)
     mu = cos(theta);
-    P = legendre(L ,mu);
-    pi_L = P*mu ./ sin(theta);
+    P_temp = legendre(L ,mu);
+    P = squeeze(P_temp(2,:));
+    pi_L = P ./ sin(theta);
 end
 
 %*************************************%
 function tau_L = tau_L_fun(L, theta)
     mu = cos(theta);
-    P = legendre(L,mu);
-    %tau_L_temp = P * cos(theta);
-    tau_L = -cos(theta);
+    % P_L^1
+    P_L = legendre(L, mu);
+    pi_L = -squeeze(P_L(2,:)) ./ sin(theta);
+    % pi_(L-1)
+    if L == 1
+        pi_Lm1 = zeros(size(theta));
+    else
+        P_Lm1 = legendre(L-1, mu);
+        pi_Lm1 = -squeeze(P_Lm1(2,:)) ./ sin(theta);
+    end
+    tau_L = L.*mu.*pi_L - (L+1).*pi_Lm1;
 end
 
 %*************************************%
