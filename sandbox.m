@@ -1,5 +1,5 @@
 clc
-close all
+% close all
 clearvars
 
     includeFolders = genpath('mcmcstat-master'); % kaikki alikansiot
@@ -9,12 +9,13 @@ clearvars
     addpath( includeFolders );
 
 
-options.lambda = linspace(.9,1.8,200);
+options.lambda = linspace(.9,2,100);
 options.Dmax = 25;
 options.mu = 2;
-options.sigma = 1;
+options.sigma = 0.1;
 amplitude = 0;
-options.theta_s = linspace(0.05,pi+0.05,200); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
+options.theta_s = linspace(-0.2,+0.2,50); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
+options.theta_s = linspace(-0.2,2*pi+0.2,100);
 tic
 [itot, N, D, I1, I2] = totalintensity_fun(options);
 toc
@@ -26,7 +27,7 @@ ylabel('N(D)')
 title('Cell size distribution')
 
 figure;
-mesh(options.lambda, options.theta_s, log(real(itot)));
+mesh(options.lambda, options.theta_s, log((itot)));
 xlabel('Lambda')
 ylabel('angle')
 zlabel('Intensity')

@@ -1,6 +1,6 @@
 function [itot, N, D, I1, I2] = totalintensity_fun(options)
-    D = linspace(0.1, options.Dmax, 20);
-    r = D/2;
+    D = linspace(0.1, options.Dmax, 200);
+    % r = D/2;
     L = 1;
     N = lognpdf(D, options.mu, options.sigma);
     itot = zeros(size(options.theta_s,2), size(options.lambda,2));

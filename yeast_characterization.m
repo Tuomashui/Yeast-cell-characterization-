@@ -5,8 +5,10 @@ clearvars
 % tässä nyt vaan esimerkki, jos lähdetään jotenkin näin rakentaa
     includeFolders = genpath('mcmcstat-master'); % kaikki alikansiot
     addpath( includeFolders );
+        includeFolders = genpath('DATA'); % kaikki alikansiot
+    addpath( includeFolders );
 %
-Y = load('DATA\Ydata.mat');
+Y = load('Ydata.mat');
 Y = Y.Y;
 Y = GP_fun(Y);
 

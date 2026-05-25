@@ -9,12 +9,12 @@ clearvars
     addpath( includeFolders );
 
 
-options.lambda = linspace(0.5,1.8,200);
-options.Dmax = 20;
+options.lambda = linspace(.1,2.5,400);
+options.Dmax = 25;
 options.mu = 2;
 options.sigma = 1;
 amplitude = 0;
-options.theta_s = linspace(0.01,pi-0.01,200); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
+options.theta_s = linspace(0.05,2*pi+0.05,400); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
 tic
 [itot, N, D, I1, I2] = totalintensity_fun(options);
 toc
@@ -31,5 +31,5 @@ xlabel('Lambda')
 ylabel('angle')
 zlabel('Intensity')
 
-figure
-polarplot(options.theta_s,itot) 
+% figure
+% polarplot(options.theta_s,itot(1:40,:)) 
