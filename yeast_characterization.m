@@ -8,62 +8,111 @@ clearvars
     includeFolders1 = genpath('functions'); % kaikki alikansiot
     addpath( includeFolders1 );
 %
-Y = load('DATA\Ydata.mat');
-Y = Y.Y;
-t = linspace(0,100,size(Y,1))';
-Y = Y(10000,1:1:128);
-
+Y = load("DATA\itottest.mat");
+Y = Y.itot;
+t = linspace(0,pi,size(Y,1))';
 % DATA
 data.ydata = Y;
 data.xdata = t;
 %%
 % MODEL
+%    model.ssfun    -2*log(likelihood) function
+%    model.priorfun -2*log(pior) prior function
+%    model.sigma2   initial error variance
+%    model.N        total number of observations
+%    model.S20      prior for sigma2
+%    model.N0       prior accuracy for S20
+%    model.nbatch   number of datasets
+
 model.ssfun    = @ssfun;
+%model.priorfun = priorfun(theta) % priorfun(par,pri_mu,pri_sig)
 model.sigma2 = 1;
-model.N      = length(Y);
+model.S20 = 0.1;
+model.N0 = 0.005;
+model.N = length(Y);
 
 %PARAMS
 %{'par1',initial, min, max, pri_mu, pri_sig, targetflag, localflag}
-    % options.Dresolution = theta(1); % MAX 5
-    % options.mu = theta(2);
-    % options.sigma = theta(3);
-    % I0 = theta(4);
-    % angle = theta(5);
 params = {
-    {'Dresolution', 0.322425360042622, 0.001, 2};
-    {'Dmu', 5.147646883096468, 0.01, 7};
-    {'Dsigma', 1.259367842346426, 0.01, 10};
-    {'I0', -0.000000405281872, -10, 10};
-    {'angle', 1.452626882769300, -2*pi, 2*pi};
+    {'Dmu', 1.5, 0.5, 4};
+    {'Dsigma', 1.5, 0.5, 2.5};
+    {'Dres', 1, 0.1, 2}
 };
 
 % OPTIONS
-options.nsimu      = 50;
-options.qcov       = [0.001; 0.001; 0.001; 0.001; 0.001];
-options.method     = 'mh';
+options.nsimu      = 10000;
+options.qcov       = [0.01; 0.01; 0.01];
+options.method     = 'am';
 options.verbosity  = 1;
-options.burnintime = 5;
+options.burnintime = 4000;
 
 % RUN MCMC
 [results, chain, s2chain] = mcmcrun(model, data, params, options);
+%%
+clc
+mcmcplot(chain(options.burnintime:10:10000,:),1:2,[],'dens')
+%out=mcmcpred(results, chain, s2chain, data, @modelfun);
+%mcmcpredplot(out)
+%%
+%
+mean_chain = mean(chain);
+opt.lambda = 1;
+opt.Dresolution = mean_chain(3);
+opt.mu = mean_chain(1); % 3
+opt.sigma = mean_chain(2); % 1
+opt.theta_s = linspace(0.01, pi, 50);
+[itot, D, N, I_mie, K_abs, K_ext, K_sca] = totalintensity_fun(opt);
 
+%
+figure; hold on; grid on;
+plot(opt.theta_s, log(itot))
+plot(opt.theta_s, log(Y), 'y')
+legend('MCMC itot', 'itot_test')
 
 %%
-% Tein nyt tolle hiivan solukoolle tämmösen samanlaisen options rakenteen
-% niin ehkä helpompi muutella jatkossa mikä on optimoitava theta jne.
 
-med_chain = mean(chain);
-%med_chain = [0.322425360042622,5.147646883096468,1.259367842346426,-0.000000405281872]; % pi/3
-% 30000 sim: [0.187481947193358,5.040875826462847,1.177835159927379,-0.000000048610766,1.452626882769300];
-% [1.004514689873569,5.791168520946802,0.124902456045794,-0.228446740276373,0.011237256762991]
-options.lambda = linspace(0.95, 1.7, 128);
-options.Dresolution = med_chain(1);
-options.mu = med_chain(2);
-options.sigma = med_chain(3);
-I0 = med_chain(4);
-options.theta_s = pi; %med_chain(5);
-itot = totalintensity_fun(options);
-%Absorbance = -log(itot./I0);
+% Poista burn-in
+chain_post = chain(options.burnintime+1:end,:);
+
+% Otetaan harvennettu otos nopeuden vuoksi
+nsamples = 300;
+idx = round(linspace(1,size(chain_post,1),nsamples));
+theta_plot = linspace(0.01, pi, 50);
+I_samples = zeros(nsamples, length(theta_plot));
+
+for k = 1:nsamples
+    opt.lambda = 1;
+    opt.Dresolution = chain_post(idx(k),3);
+    opt.mu = chain_post(idx(k),1);
+    opt.sigma = chain_post(idx(k),2);
+    opt.theta_s = theta_plot;
+    [itot, D, N, I_mie, K_abs, K_ext, K_sca] = totalintensity_fun(opt);
+    I_samples(k,:) = itot;
+end
+
+% Posterior statistics
+I_mean  = mean(I_samples,1);
+I_low   = prctile(I_samples,2.5,1);
+I_high  = prctile(I_samples,97.5,1);
+
+% Plot
+
 figure; hold on; grid on;
-plot(options.lambda, itot)
-plot(linspace(0.95, 1.7, 128), Y)
+
+% 95% envelope
+fill([theta_plot fliplr(theta_plot)], ...
+     [I_low fliplr(I_high)], ...
+     [0.8 0.8 1], ...
+     'EdgeColor','none', ...
+     'FaceAlpha',0.5);
+
+% Mean prediction
+plot(theta_plot, I_mean, 'b', 'LineWidth',2);
+
+% Measurement
+plot(theta_plot, Y, 'y', 'LineWidth',2);
+
+xlabel('\theta')
+ylabel('Intensity')
+
+legend('95% CI', 'Posterior mean', 'Measurement')
