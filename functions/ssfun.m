@@ -1,21 +1,12 @@
 function ss = ssfun(theta, data)
-
-    y = data.ydata;
-    options.lambda = linspace(0.95,1.7,128);
-    options.Dresolution = theta(1); % MAX 25
-    options.mu = theta(2);
-    options.sigma = theta(3);
-    options.theta_s = theta(5); %linspace(0.05,pi+0.05,100); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
+    y = log(data.ydata);
+    opt.lambda = 1;
+    opt.Dresolution = 0.5; % MAX 25
+    opt.mu = theta(1);
+    opt.sigma = theta(2);
+    opt.theta_s = linspace(0.01, pi,50); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
     %tic
-    [itot, ~, ~] = totalintensity_fun(options);
-    %toc
-    %Absorbance = -log(itot./I0);
-
-    %baseline = emsc_fun(y);
-    %size(baseline)
-    %model_y = Absorbance;
-   
+    [itot, ~, ~, ~, ~, ~, ~] = totalintensity_fun(opt);
+    itot = log(itot);
     ss = sum((y - itot).^2);
-    %disp(ss);
-
 end

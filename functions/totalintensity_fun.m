@@ -1,18 +1,18 @@
-function [itot, D, N, I_mie, K_abs_tot, K_ext_tot, K_sca_tot] = totalintensity_fun(options)
-    D = 0.01:options.Dresolution:25;
+function [itot, D, N, I_mie, K_abs_tot, K_ext_tot, K_sca_tot] = totalintensity_fun(opt)
+    D = 0.01:opt.Dresolution:25;
     r = D/2;
     L = 1;
-    N = lognpdf(D, options.mu, options.sigma);
-    itot = zeros(size(options.theta_s,2), size(options.lambda,2));
+    N = lognpdf(D, opt.mu, opt.sigma);
+    itot = zeros(size(opt.theta_s,2), size(opt.lambda,2));
     K_abs_tot = zeros(0,0);
     K_ext_tot = zeros(0,0);
     K_sca_tot = zeros(0,0);
 
     % eli lasketaan mie funktio jokaiselle palluralle/koolle
-    for i = 1:size(options.theta_s,2)
-        theta = options.theta_s(i);
-        for j = 1:size(options.lambda,2)
-            lambda = options.lambda(j);
+    for i = 1:size(opt.theta_s,2)
+        theta = opt.theta_s(i);
+        for j = 1:size(opt.lambda,2)
+            lambda = opt.lambda(j);
             I_sum = 0;
             abssum = 0;
             extsum = 0;
