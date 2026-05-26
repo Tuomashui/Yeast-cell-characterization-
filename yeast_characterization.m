@@ -27,8 +27,8 @@ data.xdata = t;
 model.ssfun    = @ssfun;
 %model.priorfun = priorfun(theta) % priorfun(par,pri_mu,pri_sig)
 model.sigma2 = 1;
-model.S20 = 0.2;
-model.N0 = 0.01;
+model.S20 = 0.1;
+model.N0 = 0.005;
 model.N = length(Y);
 
 %PARAMS
@@ -36,11 +36,12 @@ model.N = length(Y);
 params = {
     {'Dmu', 1.5, 0.5, 4};
     {'Dsigma', 1.5, 0.5, 2.5};
+    {'Dres', 1, 0.1, 2}
 };
 
 % OPTIONS
 options.nsimu      = 10000;
-options.qcov       = [0.01; 0.01];
+options.qcov       = [0.01; 0.01; 0.01];
 options.method     = 'am';
 options.verbosity  = 1;
 options.burnintime = 4000;
@@ -49,14 +50,14 @@ options.burnintime = 4000;
 [results, chain, s2chain] = mcmcrun(model, data, params, options);
 %%
 clc
-mcmcplot(chain(2000:10:10000,:),1:2,[],'dens')
-out=mcmcpred(results, chain, s2chain, data, @modelfun);
-mcmcpredplot(out)
+mcmcplot(chain(options.burnintime:10:10000,:),1:2,[],'dens')
+%out=mcmcpred(results, chain, s2chain, data, @modelfun);
+%mcmcpredplot(out)
 %%
 %
 mean_chain = mean(chain);
 opt.lambda = 1;
-opt.Dresolution = 0.5;
+opt.Dresolution = mean_chain(3);
 opt.mu = mean_chain(1); % 3
 opt.sigma = mean_chain(2); % 1
 opt.theta_s = linspace(0.01, pi, 50);
@@ -81,7 +82,7 @@ I_samples = zeros(nsamples, length(theta_plot));
 
 for k = 1:nsamples
     opt.lambda = 1;
-    opt.Dresolution = 0.5;
+    opt.Dresolution = chain_post(idx(k),3);
     opt.mu = chain_post(idx(k),1);
     opt.sigma = chain_post(idx(k),2);
     opt.theta_s = theta_plot;

@@ -13,7 +13,7 @@ options.lambda = 1;
 options.Dresolution = 0.5; % MAX 25
 options.mu = 3;
 options.sigma = 1;
-options.theta_s = linspace(0.01, pi, 50); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
+options.theta_s = linspace(0, pi, 4*50); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
 tic
 [itot, D, N, I_mie, K_abs, K_ext, K_sca] = totalintensity_fun(options);
 toc

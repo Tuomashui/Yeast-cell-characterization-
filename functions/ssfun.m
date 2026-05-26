@@ -1,7 +1,7 @@
 function ss = ssfun(theta, data)
     y = log(data.ydata);
     opt.lambda = 1;
-    opt.Dresolution = 0.5; % MAX 25
+    opt.Dresolution = theta(3); % MAX 25
     opt.mu = theta(1);
     opt.sigma = theta(2);
     opt.theta_s = linspace(0.01, pi,50); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
