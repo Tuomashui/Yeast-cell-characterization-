@@ -1,50 +1,55 @@
 
-function [I_mie, K_abs, K_ext, K_sca] = mie_fun(L, theta, lambda, r)
-    m = 1.33;
+function [I_mie, K_abs, K_ext, K_sca] = mie_fun(theta, lambda, r)
+    m = 1.331;
     % r = 2;
-    alpha = 2*pi*r/lambda;
-
+    alpha = 2*pi*r/(lambda/m);
+    alpha
+    M = ceil(alpha + 4*(alpha^(1/3) + 2));
+    L = 1:M;
     pi_L = pi_L_fun(L, theta);
     tau_L = tau_L_fun(L, theta);
-
     a_L = a_L_fun(m, L, theta, alpha);
     b_L = b_L_fun(m, L, theta, alpha);
     size(a_L);
-    coeff = (2*L + 1) / (L*(L+1));
+    coeff = (2.*L + 1) ./ (L.*(L+1));
     S1 = sum( coeff .* (a_L.*pi_L + b_L.*tau_L));
     S2 = sum( coeff .* (a_L.*tau_L + b_L.*pi_L));
 
-    I1 = abs(S1)^2;
-    I2 = abs(S2)^2;
-    K_ext = (2/alpha.^2) * sum((2*L+1) .* real(a_L+b_L));
+    I1 = abs(S1).^2;
+    I2 = abs(S2).^2;
+    I1 = ((lambda/m)^2 / (4*pi^2)) * I1;
+    I2 = ((lambda/m)^2 / (4*pi^2)) * I2;
+    K_ext = (2/alpha.^2) * sum((2.*L+1) .* real(a_L+b_L));
     K_sca = (2/alpha.^2) * sum((2*L+1) .* (abs(a_L).^2 + abs(b_L).^2));
     K_abs = K_ext - K_sca;
-    I_mie = (I1 + I2) ./ (2*alpha.^2);
+
+    I_mie = sum((I1 + I2) / 2);
 end
 
 function pi_L = pi_L_fun(L, theta)
-    mu = cos(theta);
-    P_temp = legendre(L ,mu);
-    P = squeeze(P_temp(2,:));
-    pi_L = P ./ sin(theta);
+    mu = cosd(theta);
+    pi_L = zeros(length(L),1);
+    for k = 1:length(L)
+        P = legendre(L(k), mu);
+        pi_L(k) = squeeze(P(2)) / sind(theta);
+    end
 end
-
 %*************************************%
 function tau_L = tau_L_fun(L, theta)
-    mu = cos(theta);
-    % P_L^1
-    P_L = legendre(L, mu);
-    pi_L = -squeeze(P_L(2,:)) ./ sin(theta);
-    % pi_(L-1)
-    if L == 1
-        pi_Lm1 = zeros(size(theta));
-    else
-        P_Lm1 = legendre(L-1, mu);
-        pi_Lm1 = -squeeze(P_Lm1(2,:)) ./ sin(theta);
+    mu = cosd(theta);
+    tau_L = zeros(length(L),1);
+    for k = 1:length(L)
+        P = legendre(L(k), mu);
+        pi_L = -squeeze(P(2)) / sind(theta);
+        if L(k) == 1
+            pi_Lm1 = 0;
+        else
+            Pm = legendre(L(k)-1, mu);
+            pi_Lm1 = -squeeze(Pm(2)) / sind(theta);
+        end
+        tau_L(k) = L(k)*mu*pi_L - (L(k)+1)*pi_Lm1;
     end
-    tau_L = L.*mu.*pi_L - (L+1).*pi_Lm1;
 end
-
 %*************************************%
 function phi_L = phi_L_fun(L, alpha)
     z = alpha;
@@ -77,8 +82,8 @@ end
 %*************************************%
 %*************************************%
 function a_L = a_L_fun(m, L, theta, alpha)
-    phi_L = phi_L_fun(L,theta);
-    ksi_L = ksi_L_fun(L, theta);
+    phi_L = phi_L_fun(L,alpha);
+    ksi_L = ksi_L_fun(L, alpha);
     dphi = dphi_fun(L, alpha);
     dksi = dksi_fun(L, alpha);
 
@@ -95,3 +100,22 @@ function b_L = b_L_fun(m, L, theta, alpha)
 end
 %*************************************%
 %*************************************%
+
+
+function [pi_n, tau_n] = pi_tau_fun(theta, M)
+
+    pi_n  = zeros(M, length(theta));
+    tau_n = zeros(M, length(theta));
+    mu = cosd(theta);
+
+    pi_n(1,:) = 1;
+    pi_n(2,:) = 3*mu;
+    tau_n(1,:) = mu;
+    tau_n(2,:) = 6*mu.^2 - 3;
+
+    for n = 3:M
+        pi_n(n,:) = (2*n-1)/(n-1)*mu.*pi_n(n-1,:) - n/(n-1).*pi_n(n-2,:);
+        tau_n(n,:) = n*mu.*pi_n(n,:) - (n+1)*pi_n(n-1,:);
+    end
+
+end

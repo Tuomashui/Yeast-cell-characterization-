@@ -4,7 +4,7 @@ function ss = ssfun(theta, data)
     opt.Dresolution = theta(3); % MAX 25
     opt.mu = theta(1);
     opt.sigma = theta(2);
-    opt.theta_s = linspace(0.01, pi,50); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
+    opt.theta_s = linspace(0.01, pi,128); % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
     %tic
     [itot, ~, ~, ~, ~, ~, ~] = totalintensity_fun(opt);
     itot = log(itot);
