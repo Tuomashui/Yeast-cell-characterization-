@@ -33,7 +33,7 @@ fdxsi=0.5*sqrt((pi/2)/x)*besselh(n+0.5,x)+sqrt(pi*x/2)*fdh;
 an=(fpsi.*fdpsim-m*fpsim.*dfpsi)./(fxsi.*fdpsim-m*fpsim.*fdxsi); %eq 4.56 %DWH eq.26
 bn=(m*fpsi.*fdpsim-fpsim.*dfpsi)./(m*fxsi.*fdpsim-fpsim.*fdxsi); %eq 4.57 %DWH eq.27
 
-text=(l_vac/m_env)^2/(2*pi)*sum((2*n+1).*real(an+bn)); %total ext cs %eq 4.62 %DWH eq.32 
+text=(l_vac/m_env)^2/(2*pi) * sum((2*n+1).*real(an+bn)); %total ext cs %eq 4.62 %DWH eq.32 
 tscat=(l_vac/m_env)^2/(2*pi)*sum((2*n+1).*(abs(an).^2+abs(bn).^2)); %total scat cs %eq 4.61 %DWH eq.33
 tabsorp=text-tscat; %total abs cs
 
@@ -63,7 +63,6 @@ m_air=1;
 dscat0=(l_vac/m_env)^2/(4*pi^2)*aif0; % diff scat cs (parallel) %DWH eq.19
 dscat90=(l_vac/m_env)^2/(4*pi^2)*aif90; % diff scat cs (perpendicular) %DWH eq.20
 dscat=(dscat0+dscat90)/2; % diff scat cs (unpolarized) %DWH eq.21
-dscat
 theta2=asind(sind(theta)*m_env/m_air);
 
 plim=find(theta2(:)>=5&theta2(:)<=21.8); %between 5-21.8 degree
