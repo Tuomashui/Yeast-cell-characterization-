@@ -9,30 +9,34 @@ includeFolders = genpath('functions'); % kaikki alikansiot
 addpath( includeFolders );
 
 
-options.lambda = 656e-9;
-options.Dresolution = 8e-6; % MAX 25
+options.lambda = 0.6; %mikrometri
+options.Dresolution = 0.5; %mikrometri
 options.mu = 1;
-options.sigma = 1;
+options.sigma = 0.5;
 amplitude = 0;
-options.theta_s = 0:0.1:25; % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
+options.theta_s = pi/80:pi/180:pi/4; % intensiteetti räjähtää suureksi kun ollaan tasan cos(pi) = 0
 itot_save = [];
 
 tic
 [itot, D, N, I_mie, K_abs, K_ext, K_sca] = totalintensity_fun(options);
 toc
 %
+%%
 
+mesh(D,options.theta_s,log(I_mie));
+xlabel('Diameter'); ylabel('\theta pi/80-pi/4')
+%%
 figure; hold on; grid on;
 subplot(3,2,1)
-plot(options.theta_s, itot); title('itot')
+plot(itot); title('itot')
 subplot(3,2,2)
-plot(options.theta_s, I_mie); title('I_{mie}')
+plot(I_mie); title('I_{mie}')
 subplot(3,2,3)
-plot(options.theta_s, K_abs); title('K_{abs}')
+plot(K_abs); title('K_{abs}')
 subplot(3,2,4)
-plot(options.theta_s, K_ext); title('K_{ext}')
+plot(K_ext); title('K_{ext}')
 subplot(3,2,5)
-plot(options.theta_s, K_sca); title('K_{sca}')
+plot(K_sca); title('K_{sca}')
 subplot(3,2,6)
 plot(D, N, 'LineWidth', 2)
 xlabel('Diameter (\mum)')
