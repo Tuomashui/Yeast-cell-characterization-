@@ -1,15 +1,18 @@
 function [itot, D, N, I_mie_tot, K_abs_tot, K_ext_tot, K_sca_tot] = totalintensity_fun(options)
-D = 4:options.Dresolution:25; %mikrometri
-r = D/2;
+if strcmpi(options.Distribution, 'True')
+    D = 4:options.Dresolution:15; %mikrometri
+else
+    D = options.Dresolution;
+end
 N = lognpdf(D, options.mu, options.sigma);
-itot = zeros(size(options.theta_s,2), size(D,2));
-K_abs_tot = zeros(size(options.theta_s,2), size(D,2));
-K_ext_tot = zeros(size(options.theta_s,2), size(D,2));
-K_sca_tot = zeros(size(options.theta_s,2), size(D,2));
-I_mie_tot = zeros(size(options.theta_s,2), size(D,2));
+itot = zeros(size(options.theta,2), size(D,2));
+K_abs_tot = zeros(size(options.theta,2), size(D,2));
+K_ext_tot = zeros(size(options.theta,2), size(D,2));
+K_sca_tot = zeros(size(options.theta,2), size(D,2));
+I_mie_tot = zeros(size(options.theta,2), size(D,2));
 % eli lasketaan mie funktio jokaiselle palluralle/koolle
-for i = 1:size(options.theta_s,2)
-    theta = options.theta_s(i);
+for i = 1:size(options.theta,2)
+    theta = options.theta(i);
     for j = 1:size(options.lambda,2)
         lambda = options.lambda(j);
         I_sum = 0;
@@ -20,7 +23,7 @@ for i = 1:size(options.theta_s,2)
         for z = 1:length(D)
             r = D(z)/2;
             [I_mie, K_abs, K_ext, K_sca] = mie_fun(theta, lambda, r);
-            I_weighted = N(z) .* I_mie; % pitää varmaan normalisoida D pisteiden määrällä tms
+            I_weighted = (N(z) .* I_mie) ./ max(D); % pitää varmaan normalisoida D pisteiden määrällä tms
             abssum = abssum + K_abs;
             extsum = extsum + K_ext;
             scasum = scasum + K_sca;

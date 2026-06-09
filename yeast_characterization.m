@@ -8,12 +8,12 @@ clearvars
     includeFolders1 = genpath('functions'); % kaikki alikansiot
     addpath( includeFolders1 );
 %
-Y = load("DATA\Ydata.mat");
-Y = Y.Y;
+Y = load("DATA\itottest.mat");
+Y = Y.itot;
 t = linspace(0.01,pi,size(Y,2))';
 % DATA
-data.ydata = log(Y(8000,:));
-data.xdata = t(1:500:end,:);
+data.ydata = Y;
+data.xdata = t;
 %%
 % MODEL
 %    model.ssfun    -2*log(likelihood) function
@@ -40,11 +40,11 @@ params = {
 };
 
 % OPTIONS
-options.nsimu      = 5000;
+options.nsimu      = 5;
 options.qcov       = [0.002; 0.002; 0.002];
 options.method     = 'am';
 options.verbosity  = 1;
-options.burnintime = 4000;
+options.burnintime = 1;
 
 % RUN MCMC
 [results, chain, s2chain] = mcmcrun(model, data, params, options);

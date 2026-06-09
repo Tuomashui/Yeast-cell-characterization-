@@ -5,9 +5,9 @@ function [I_mie, K_abs, K_ext, K_sca] = mie_fun(theta, lambda, r)
     alpha = 2*pi*r/(lambda/m);
     M = ceil(alpha + 4*(alpha^(1/3) + 2));
     L = 1:M;
-    pi_L = pi_L_fun(L, theta);
-    tau_L = tau_L_fun(L, theta);
-    %[pi_L, tau_L] = pi_tau_fun(theta, M);
+    %pi_L = pi_L_fun(L, theta);
+    %tau_L = tau_L_fun(L, theta);
+    [pi_L, tau_L] = pi_tau_fun(theta, M);
     a_L = a_L_fun(m, L, alpha);
     b_L = b_L_fun(m, L, alpha);
     size(a_L);
