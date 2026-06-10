@@ -1,5 +1,5 @@
 function [mie_tot, D, N] = totalintensity_fun(options)
-D = 0.5:options.Dresolution:15; %mikrometri
+D = 0.1:options.Dresolution:15; %mikrometri
 N = lognpdf(D, options.mu, options.sigma);
 mie_tot = zeros(0,0);
 I_sum = zeros(0,0);
