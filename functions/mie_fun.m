@@ -5,68 +5,35 @@ lambda = lambda / m_yeast;
 m = m_sph/m_yeast;
 alpha = (2*pi*r)/lambda;
 Lmax = ceil(alpha + 4*(alpha^(1/3) + 2));
-S1 = 0;
-S2 = 0;
-%K_ext = 0;
-%K_sca = 0;
-for L = 1:Lmax
-    pi_L  = pi_L_fun(L, theta);
-    tau_L = tau_L_fun(L, theta);
-    a_L = a_L_fun(L, alpha, m);
-    b_L = b_L_fun(L, alpha, m);
-    coeff = (2*L + 1) / (L*(L+1));
-    S1 = S1 + coeff * (a_L .* pi_L + b_L .* tau_L);
-    S2 = S2 + coeff * (a_L .* tau_L + b_L .* pi_L);
-    %K_ext = K_ext + (2*L+1) * real(a_L + b_L);
-    %K_sca = K_sca + (2*L+1) * (abs(a_L).^2 + abs(b_L).^2);
-end
-I1 = abs(S1).^2;
-I2 = abs(S2).^2;
-%K_ext = (2/alpha^2) * K_ext;
-%K_sca = (2/alpha^2) * K_sca;
-%K_abs = K_ext - K_sca;
-I_mie = (I1 + I2) / (lambda/(2*pi))^2;
-%disp([K_abs K_ext K_sca])
-end
+L = 1:Lmax;
 
-function pi_L = pi_L_fun(L, theta)
-    mu = cos(theta);
-    if L == 1
-        pi_L = 1;
-    elseif L == 2
-        pi_L = 3*mu;
+[pi_L, tau_L] = pi_tau_fun(Lmax, theta);
 
-    else
-        fpi_nm2 = 1;
-        fpi_nm1 = 3*mu;
-        for n = 3:L
-            fpi_n = (2*n-1)/(n-1)*mu*fpi_nm1 - n/(n-1)*fpi_nm2;
-            fpi_nm2 = fpi_nm1;
-            fpi_nm1 = fpi_n;
-        end
-        pi_L = fpi_nm1;
-    end
+a_L = a_L_fun(L, alpha, m);
+b_L = b_L_fun(L, alpha, m);
+coeff = (2*L + 1) / (L.*(L+1));
+%disp([size(a_L),size(b_L),size(pi_L),size(tau_L)])
+
+I0 = abs(coeff.*a_L * pi_L + coeff.*b_L * tau_L).^2;
+I90 = abs(coeff.*a_L * tau_L + coeff.*b_L * pi_L).^2;
+I_sca = (I0 + I90) * (lambda/(2*pi))^2;
+I_mie = I_sca / 2;
+
 end
 
 %*************************************%
-function tau_L = tau_L_fun(L, theta)
+function [pi_L, tau_L] = pi_tau_fun(Lmax, theta)
     mu = cos(theta);
-    if L == 1
-        tau_L = mu;
-    elseif L == 2
-        tau_L = 6*mu.^2 - 3;
-    else
-        fpi_nm2 = 1;
-        fpi_nm1 = 3*mu;
-        for n = 3:L
-            fpi_n = (2*n-1)/(n-1)*mu*fpi_nm1 - n/(n-1)*fpi_nm2;
-            ftau_n = n*mu*fpi_n - (n+1)*fpi_nm1;
-            fpi_nm2 = fpi_nm1;
-            fpi_nm1 = fpi_n;
-        end
-        tau_L = ftau_n;
+    tau_L = zeros(length(1:Lmax), length(theta));
+    pi_L = zeros(length(1:Lmax), length(theta));
+    pi_L(1,:)=1;
+    pi_L(2,:)=3*mu;
+    tau_L(1,:) = mu;
+    tau_L(2,:) = 6*mu.^2 - 3;
+    for n=3:Lmax
+        pi_L(n,:)= (2*n-1)/(n-1)*mu.*pi_L(n-1,:) - n/(n-1).*pi_L(n-2,:);
+        tau_L(n,:)= n*mu.*pi_L(n,:) - (n+1)*pi_L(n-1,:);
     end
-
 end
 
 
@@ -111,7 +78,7 @@ function a_L = a_L_fun(L, alpha, m)
     dpsim = dpsim_fun(L, alpha, m);
     xsi   = xsi_fun(L, alpha);
     dxsi  = dxsi_fun(L, alpha);
-    a_L = (psi*dpsim - m*psim*dpsi) / (xsi*dpsim - m*psim*dxsi);
+    a_L = (psi.*dpsim - m*psim.*dpsi) ./ (xsi.*dpsim - m*psim.*dxsi);
 end
 
 function b_L = b_L_fun(L, alpha, m)
@@ -121,5 +88,5 @@ function b_L = b_L_fun(L, alpha, m)
     dpsim = dpsim_fun(L, alpha, m);
     xsi   = xsi_fun(L, alpha);
     dxsi  = dxsi_fun(L, alpha);
-    b_L = (m*psi*dpsim - psim*dpsi) / (m*xsi*dpsim - psim*dxsi);
+    b_L = (m*psi.*dpsim - psim.*dpsi) ./ (m*xsi.*dpsim - psim.*dxsi);
 end
