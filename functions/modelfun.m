@@ -1,7 +1,7 @@
 function y = modelfun(~, theta)
 
-    opts.lambda = linspace(0.9, 1.7, 10); %mikrometri
-    opts.Dresolution = 1; %mikrometri
+    opts.lambda = linspace(0.9, 1.7, 15); %mikrometri
+    opts.Dresolution = 0.3; %mikrometri
     opts.Dmax = 10;
     opts.Dmin = 0.001;
     opts.mu = theta(2);

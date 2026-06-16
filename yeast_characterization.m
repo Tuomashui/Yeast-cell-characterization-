@@ -10,6 +10,7 @@ clearvars
 %
 Y = load("DATA\itottest.mat");
 Y = Y.I_mie;
+
 %Y = Y{100:100:50000,2:end};
 %gp_Y = GP_fun(Y');
 %Ynorm = normalize(gp_Y, 1, "zscore");
@@ -17,6 +18,7 @@ Y = Y.I_mie;
 %Ycomp1 = (coeff(:,2) .* score(:,2)');
 % DATA
 data.ydata = Y;
+data.xdata = linspace(0,1,size(Y,1));
 %
 %
 % MODEL
@@ -30,43 +32,45 @@ data.ydata = Y;
 
 model.ssfun    = @ssfun;
 %model.priorfun = priorfun(theta) % priorfun(par,pri_mu,pri_sig)
-model.sigma2 = 0.2;
-model.S20 = 0.2;
-model.N0 = 0.2;
+model.sigma2 = 1;
+model.S20 = 1;
+model.N0 = 1;
 model.N = length(data.ydata);
 
 %PARAMS
 %{'par1',       initial, min, max, pri_mu, pri_sig, targetflag, localflag}
 params = {
-    {'dsigma',  1, 0.2, 1, 1, 0.02};
-    {'dmu',     1, 0.8, 1.5, 1, 0.02};
+    {'dmax',  6, 5, 10, 7, 0.25};
+    {'dmu',     1, 0.5, 2, 1, 0.25};
+    {'dsigma',     1, 0.1, 1, 1, 0.3};
     %{'theta', pi/180, 0, pi/180*20, 0.1, 0.001};
 };
 
 % OPTIONS
 options.updatesigma = 1;
-options.nsimu      = 10000;
-options.qcov       = [0.005^2; 0.005^2];
-options.method     = 'dram';
+options.nsimu      = 20000;
+options.qcov       = [0.03^2, 0.02^2, 0.02^2];
+options.method     = 'am';
 options.verbosity  = 1;
-options.burnintime = 3000;
+options.burnintime = 4000;
 
 % RUN MCMC
 [results, chain, s2chain] = mcmcrun(model, data, params, options);
 %%
 %clc
 %mcmcplot(chain(options.burnintime:10:options.nsimu,:),1:2,[],'dens')
-%out=mcmcpred(results, chain, s2chain, data, @modelfun);
-%mcmcpredplot(out)
+out=mcmcpred(results, chain, s2chain, data, @modelfun);
+
 %%
 %
+close all; clc
 mean_chain = mean(chain);
-    opts.lambda =linspace(0.9, 1.7, 10); %mikrometri
-    opts.Dresolution = 1; %mikrometri
-    opts.Dmax = 10;
-    opts.Dmin = 0.001;
+    opts.lambda = linspace(0.9, 1.7, 15); %mikrometri
+    opts.Dresolution = 0.3; %mikrometri
+    opts.Dmax = mean_chain(1);
+    opts.Dmin = 0.01;
     opts.mu = mean_chain(2);
-    opts.sigma = mean_chain(1);
+    opts.sigma = mean_chain(3);
     opts.theta_s = pi/180 * 10;
     opts.m_yeast = 1.40;
     opts.m_water = 1.33;
@@ -75,7 +79,7 @@ I_mie = totalintensity_fun(opts);
 %
 figure; hold on; grid on;
 plot(opts.lambda, I_mie)
-plot(opts.lambda, Y, 'y')
+plot(opts.lambda, data.ydata, 'y--')
 legend('MCMC', 'Test Y')
 
 %%
@@ -84,21 +88,20 @@ clc
 chain_post = chain(options.burnintime+1:end,:);
 
 % Lambda
-lambdaplot = linspace(0.9, 1.7, 10);
+lambdaplot = linspace(0.9, 1.7, 15);
 
 % Otanta MCMC:stä
-nsamples = 400;
+nsamples = 1000;
 idx = round(linspace(1,size(chain_post,1),nsamples));
 
 I_samples = zeros(nsamples, length(lambdaplot));
-opts.Dmin = 0.001;
-opts.Dresolution = 1;
 opts.lambda = lambdaplot;
 for k = 1:nsamples
+    opts.Dmax = chain_post(idx(k),1);
     opts.mu = chain_post(idx(k),2);
-    opts.sigma = chain_post(idx(k),1);
+    opts.sigma = chain_post(idx(k),3);
     I_mie = totalintensity_fun(opts);
-    I_samples(k,:) = I_mie(1,:);
+    I_samples(k,:) = I_mie;
 end
 
 % Posterior statistics
