@@ -6,25 +6,24 @@ function gpdata = GP_fun(data)
     t = (1:time)';
     t_star = linspace(1, time, time)';  % sama aikaväli (interpolointi)
     
-    sigma2 = 0.01^2;
-    ell = 0.001;
-    sigma_noise2 = 0.01^2;
+    sigma2 = 3^2;
+    ell = 3;
+    sigma_noise2 = 3;
     % Tallennetaan GP-ennusteet
-    mu_exp_all = zeros(wvl, time);
+    mu_matern_all = zeros(wvl, time);
     
     dist = abs(t - t');
+    dist_star = abs(t_star - t');
     I = eye(time);
     for i = 1:wvl
         y = data(i,:)';
         % Exponential kernel
-        K = sigma2 * exp(-dist / ell);
-        K_noise = K + sigma_noise2 * I;
-        % Cholesky-hajotelma
-        L = chol(K_noise, 'lower');
-        alpha = L' \ (L \ y);
-        % GP ennuste
-        mu_exp = K * alpha;
-        mu_exp_all(i, :) = mu_exp';  % tallenna riville
+        matern_cov = sigma2 * (1 + sqrt(3)*dist/ell) .* exp(-sqrt(3)*dist/ell);
+        matern_covs = sigma2 * (1 + sqrt(3)*dist_star/ell) .* exp(-sqrt(3)*dist_star/ell);
+        matern_noise = matern_cov + sigma_noise2 * I;
+        % GP Prediction
+        mu_matern = matern_covs * (matern_noise \ y);
+        mu_matern_all(i, :) = mu_matern';  % tallenna riville
     end
-    gpdata = mu_exp_all(:,1:end) + abs(min(min(mu_exp_all)));
+    gpdata = mu_matern_all(:,1:end) + abs(min(min(mu_matern_all)));
 end

@@ -1,8 +1,6 @@
-function I_mie = mie_fun(theta, lambda, r)
-m_sph = 1.79;
-m_yeast = 1.331;
-lambda = lambda / m_yeast;
-m = m_sph/m_yeast;
+function I_mie = mie_fun(theta, lambda, r, m_yeast, m_water)
+lambda = lambda / m_water;
+m = m_yeast/m_water;
 alpha = (2*pi*r)/lambda;
 Lmax = ceil(alpha + 4*(alpha^(1/3) + 2));
 L = 1:Lmax;

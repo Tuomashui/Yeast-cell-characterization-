@@ -1,10 +1,15 @@
 function ss = ssfun(theta, data)
     y = data.ydata;
-    opt.lambda = 1.15; %mikrometri
-    opt.Dresolution = 1; %mikrometri
-    opt.mu = theta(1);
-    opt.sigma = theta(2);
-    opt.theta_s = linspace(0.1, pi+0.1, 50);
-    i_mie = totalintensity_fun(opt);
+    opts.lambda =linspace(0.9, 1.7, 10); %mikrometri
+    opts.Dresolution = 1; %mikrometri
+    opts.Dmax = 8;
+    opts.Dmin = 1;
+    opts.mu = theta(2);
+    opts.sigma = theta(1);
+    opts.theta_s = pi/180 * 10;
+    opts.m_yeast = 1.40;
+    opts.m_water = 1.33;
+
+    i_mie = totalintensity_fun(opts);
     ss = sum((y - i_mie).^2);
 end
