@@ -54,7 +54,6 @@ for i=1:nbatch
     dimc = [0.9 0.9 0.9]; % dimmest (lightest) color
     if ny>1;subplot(ny,1,j);end
     if ~isempty(out.obslims)
-      out.obslims{i}{j}(1,:)
       fillyy(time,out.obslims{i}{j}(1,:),out.obslims{i}{j}(3,:),dimc);
       hold on
       dimc = [0.8,0.8,0.8];
