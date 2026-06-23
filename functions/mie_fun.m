@@ -1,120 +1,103 @@
+function I_mie = mie_fun(theta, lambda, r, m_yeast, m_water)
+lambda = lambda / m_water;
+m = m_yeast / m_water;
+alpha = (2*pi*r(:)) / lambda;          % Nr x 1
+Lmax_vec = ceil(alpha + 4*(alpha.^(1/3) + 2));
+Lmax = max(Lmax_vec);
+L = 1:Lmax;                            % 1 x Lmax
+[pi_L, tau_L] = pi_tau_fun(Lmax, theta);
 
-function [I_mie, K_abs, K_ext, K_sca] = mie_fun(theta, lambda, r)
-    m = 1.331;
-    % r = 2;
-    alpha = 2*pi*r/(lambda/m);
-    M = ceil(alpha + 4*(alpha^(1/3) + 2));
-    L = 1:M;
-    %pi_L = pi_L_fun(L, theta);
-    %tau_L = tau_L_fun(L, theta);
-    [pi_L, tau_L] = pi_tau_fun(theta, M);
-    a_L = a_L_fun(m, L, alpha);
-    b_L = b_L_fun(m, L, alpha);
-    size(a_L);
-    coeff = (2.*L + 1) ./ (L.*(L+1));
-    S1 = sum( coeff * (a_L.*pi_L + b_L.*tau_L));
-    S2 = sum( coeff * (a_L.*tau_L + b_L.*pi_L));
+a_L = a_L_fun(L, alpha, m);            % Nr x Lmax
+b_L = b_L_fun(L, alpha, m);            % Nr x Lmax
+mask = L <= Lmax_vec;                  % Nr x Lmax
+a_L(~mask) = 0;
+b_L(~mask) = 0;
 
-    I1 = abs(S1).^2;
-    I2 = abs(S2).^2;
-    I1 = ((lambda/m)^2 / (8*pi^2)) * I1;
-    I2 = ((lambda/m)^2 / (8*pi^2)) * I2;
-    K_ext = ((lambda/m)^2/(2*pi)) * sum((2.*L+1) .* real(a_L+b_L));
-    K_sca = ((lambda/m)^2/(2*pi)) * sum((2*L+1) .* (abs(a_L).^2 + abs(b_L).^2));
-    K_abs = K_ext - K_sca;
-    I_mie = (I1 + I2);
+coeff = (2*L + 1) ./ (L .* (L + 1));   % 1 x Lmax
+S1 = (coeff .* a_L) * pi_L + (coeff .* b_L) * tau_L;
+S2 = (coeff .* a_L) * tau_L + (coeff .* b_L) * pi_L;
+
+I0 = abs(S1).^2;
+I90 = abs(S2).^2;
+I_sca = (I0 + I90) * (lambda/(2*pi))^2;
+I_mie = I_sca / 2;
+
+
+%size(a_L)   %= [length(r), Lmax]
+%size(b_L)   %= [length(r), Lmax]
+%size(pi_L)  %= [Lmax, length(theta)]
+%size(tau_L) %= [Lmax, length(theta)]
+
 end
 
-function pi_L = pi_L_fun(L, theta)
+%*************************************%
+function [pi_L, tau_L] = pi_tau_fun(Lmax, theta)
     mu = cos(theta);
-    pi_L = zeros(length(L),1);
-    for k = 1:length(L)
-        P = legendre(L(k), mu);
-        pi_L(k) = squeeze(P(2)) / sin(theta);
+    tau_L = zeros(length(1:Lmax), length(theta));
+    pi_L = zeros(length(1:Lmax), length(theta));
+    pi_L(1,:)=1;
+    pi_L(2,:)=3*mu;
+    tau_L(1,:) = mu;
+    tau_L(2,:) = 6*mu.^2 - 3;
+    for n=3:Lmax
+        pi_L(n,:)= (2*n-1)/(n-1)*mu.*pi_L(n-1,:) - n/(n-1).*pi_L(n-2,:);
+        tau_L(n,:)= n*mu.*pi_L(n,:) - (n+1)*pi_L(n-1,:);
     end
 end
-%*************************************%
-function tau_L = tau_L_fun(L, theta)
-    mu = cos(theta);
-    tau_L = zeros(length(L),1);
-    for k = 1:length(L)
-        P = legendre(L(k), mu);
-        pi_L = -squeeze(P(2)) / sin(theta);
-        if L(k) == 1
-            pi_Lm1 = 0;
-        else
-            Pm = legendre(L(k)-1, mu);
-            pi_Lm1 = -squeeze(Pm(2)) / sin(theta);
-        end
-        tau_L(k) = L(k)*mu*pi_L - (L(k)+1)*pi_Lm1;
-    end
+
+
+function psi = psi_fun(nu, alpha)
+    psi = sqrt(pi*alpha./2) .* besselj(nu + 0.5, alpha);
 end
 %*************************************%
-function phi_L = phi_L_fun(L, alpha)
-    z = alpha;
-    phi_L = sqrt(pi*z/2) .* besselj(L + 0.5, z);
-end
-%*************************************%
-function chi_L = chi_L_fun(L, alpha)
-    z = alpha;
-    chi_L = -sqrt(pi*z/2) .* besselh(L + 0.5, 2, z);
+function dpsi = dpsi_fun(nu, alpha)
+    dfb = 0.5 * (besselj(nu - 0.5, alpha) - besselj(nu + 1.5, alpha));
+    dpsi = 0.5 .* sqrt((pi/2)./alpha) .* besselj(nu + 0.5, alpha) + sqrt(pi*alpha./2) .* dfb;
 end
 
 %*************************************%
-function ksi_L = ksi_L_fun(L, alpha)
-    phi_L = phi_L_fun(L, alpha);
-    chi_L = chi_L_fun(L, alpha);
-    ksi_L = phi_L + 1i*chi_L;
+function psim = psim_fun(nu, alpha, m)
+    z = m.*alpha;
+    psim = sqrt(pi*z./2) .* besselj(nu + 0.5, z);
 end
 
 %*************************************%
-function dphi = dphi_fun(L, alpha)
-    h = 1e-6;
-    dphi = (phi_L_fun(L, alpha + h) - phi_L_fun(L, alpha - h) ) ./ (2*h);
+function dpsim = dpsim_fun(nu, alpha, m)
+    z = m*alpha;
+    dfb = 0.5 .* (besselj(nu - 0.5, z) - besselj(nu + 1.5, z));
+    dpsim = 0.5 .* sqrt((pi/2)./z) .* besselj(nu + 0.5, z) + sqrt(pi*z./2) .* dfb;
 end
 
 %*************************************%
-function dxi = dksi_fun(L, alpha)
-    h = 1e-6;
-    dxi = (ksi_L_fun(L, alpha + h) - ksi_L_fun(L, alpha - h) ) ./ (2*h);
-end
-%*************************************%
-%*************************************%
-function a_L = a_L_fun(m, L, alpha)
-    phi_L = phi_L_fun(L,alpha);
-    ksi_L = ksi_L_fun(L, alpha);
-    dphi = dphi_fun(L, alpha);
-    dksi = dksi_fun(L, alpha);
-
-    a_L = (phi_L*(dphi/phi_L) - m*dphi) / (ksi_L*(dphi/phi_L) - m*dksi);
+function xsi = xsi_fun(nu, alpha)
+    xsi = sqrt(pi*alpha./2) .* besselh(nu + 0.5, alpha);
 end
 
-function b_L = b_L_fun(m, L, alpha)
-    phi_L = phi_L_fun(L, alpha);
-    ksi_L = ksi_L_fun(L, alpha);
-    dphi = dphi_fun(L, alpha);
-    dksi = dksi_fun(L, alpha);
-
-    b_L = (m*phi_L*(dphi/phi_L) - dphi) / (m*ksi_L*(dphi/phi_L) - dksi);
+%*************************************%
+function dxsi = dxsi_fun(nu, alpha)
+    fdh = 0.5 * (besselh(nu - 0.5, alpha) - besselh(nu + 1.5, alpha));
+    dxsi = 0.5 * sqrt((pi/2)./alpha) .* besselh(nu + 0.5, alpha) + sqrt(pi*alpha./2) .* fdh;
 end
+
 %*************************************%
-%*************************************%
+function a_L = a_L_fun(L, alpha, m)
+    [nu, alpha] = meshgrid(L, alpha);
+    psi   = psi_fun(nu, alpha);
+    dpsi  = dpsi_fun(nu, alpha);
+    psim  = psim_fun(nu, alpha, m);
+    dpsim = dpsim_fun(nu, alpha, m);
+    xsi   = xsi_fun(nu, alpha);
+    dxsi  = dxsi_fun(nu, alpha);
+    a_L = (psi.*dpsim - m*psim.*dpsi) ./ (xsi.*dpsim - m*psim.*dxsi);
+end
 
-
-function [pi_n, tau_n] = pi_tau_fun(theta, M)
-
-    pi_n  = zeros(M, length(theta));
-    tau_n = zeros(M, length(theta));
-    mu = cosd(theta);
-
-    pi_n(1,:) = 1;
-    pi_n(2,:) = 3*mu;
-    tau_n(1,:) = mu;
-    tau_n(2,:) = 6*mu.^2 - 3;
-
-    for n = 3:M
-        pi_n(n,:) = (2*n-1)/(n-1)*mu.*pi_n(n-1,:) - n/(n-1).*pi_n(n-2,:);
-        tau_n(n,:) = n*mu.*pi_n(n,:) - (n+1)*pi_n(n-1,:);
-    end
-
+function b_L = b_L_fun(L, alpha, m)
+    [nu, alpha] = meshgrid(L, alpha);
+    psi   = psi_fun(nu, alpha);
+    dpsi  = dpsi_fun(nu, alpha);
+    psim  = psim_fun(nu, alpha, m);
+    dpsim = dpsim_fun(nu, alpha, m);
+    xsi   = xsi_fun(nu, alpha);
+    dxsi  = dxsi_fun(nu, alpha);
+    b_L = (m*psi.*dpsim - psim.*dpsi) ./ (m*xsi.*dpsim - psim.*dxsi);
 end

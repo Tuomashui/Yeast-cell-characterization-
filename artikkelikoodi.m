@@ -30,7 +30,7 @@ fxsi=sqrt(pi*x/2)*besselh(n+0.5,x); %eq 4.10 %DWH eq.30
 fdh=0.5*(besselh(n-0.5,x)-besselh(n+1.5,x));
 fdxsi=0.5*sqrt((pi/2)/x)*besselh(n+0.5,x)+sqrt(pi*x/2)*fdh;
 
-an=(fpsi.*fdpsim-m*fpsim.*dfpsi)./(fxsi.*fdpsim-m*fpsim.*fdxsi); %eq 4.56 %DWH eq.26
+an=(fpsi.*fdpsim - m*fpsim.*dfpsi)./(fxsi.*fdpsim-m*fpsim.*fdxsi); %eq 4.56 %DWH eq.26
 bn=(m*fpsi.*fdpsim-fpsim.*dfpsi)./(m*fxsi.*fdpsim-fpsim.*fdxsi); %eq 4.57 %DWH eq.27
 
 text=(l_vac/m_env)^2/(2*pi) * sum((2*n+1).*real(an+bn)); %total ext cs %eq 4.62 %DWH eq.32 

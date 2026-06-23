@@ -7,76 +7,27 @@ addpath( includeFolders );
 
 includeFolders = genpath('functions'); % kaikki alikansiot
 addpath( includeFolders );
+opts.lambda = linspace(0.9, 1.7, 12); %mikrometri
+opts.Dresolution = 0.3; %mikrometri
+opts.Dmax = 7;
+opts.Dmin = 0.01;
+opts.mu = 1.3;
+opts.sigma = 1;
+opts.theta_s = pi/180 * 10;
+opts.m_yeast = 1.40;
+opts.m_water = 1.33;
 
-
-options.lambda = 0.6; %mikrometri 600nm
-options.Distribution = 'True'; 
-options.Dresolution = 0.05; %mikrometri
-options.mu = 3; %3
-options.sigma = 1; %1
-amplitude = 0;
-options.theta = pi/10; %0.2:0.01:pi/6;
-itot_save = [];
-
-tic
-[itot, D, N, I_mie, K_abs, K_ext, K_sca] = totalintensity_fun(options);
-toc
-%
-%%
-
-mesh(D,options.theta,log(I_mie));
-xlabel('Diameter'); ylabel('\theta pi/80-pi/4')
-%%
-
-figure; hold on; grid on;
-subplot(3,2,1)
-plot(itot); title('itot')
-subplot(3,2,2)
-plot(I_mie./max(I_mie)); title('I_{mie}')
-subplot(3,2,3)
-plot(D,K_abs'); title('K_{abs}')
-subplot(3,2,4)
-plot(D,K_ext'); title('K_{ext}')
-subplot(3,2,5)
-plot(D,K_sca'); title('K_{sca}')
-subplot(3,2,6)
-plot(D, N, 'LineWidth', 2)
-xlabel('Diameter (\mum)')
-ylabel('N(D)') ; title('Cell size distribution')
-%figure;
-%plot(options.lambda, itot)
-%mesh(options.lambda, options.theta_s, log(real(itot)));
-%xlabel('Lambda')
-%ylabel('angle')
-%zlabel('Intensity')
-
-% figure
-% polarplot(options.theta_s,itot(1:40,:)) 
-
+for i = 1:1:100
+    tic
+    opts.Dmax = 0.1 + i*0.1
+    [I_mie, D, N] = totalintensity_fun(opts);
+    toc
+    plot(opts.lambda, I_mie); title('Intensity'); hold on
+    %plot(N); hold on
+    pause(0.1)
+end
+legend('1', '2', '3')
 
 %%
-% clearvars; clc; close all;
-% theta = linspace(0+0.01,pi-0.01,100);
-% L = 2;
-% mu = cos(theta);
-% P_temp = legendre(L ,mu);
-% P = squeeze(P_temp(2,:));
-% pi_L = P ./ sin(theta);
-% 
-% 
-% 
-% mu = cos(theta);
-% 
-% % P_L^1
-% P_L = legendre(L, mu);
-% pi_L = -squeeze(P_L(2,:)) ./ sin(theta);
-% 
-% % pi_(L-1)
-% if L == 1
-%     pi_Lm1 = zeros(size(theta));
-% else
-%     P_Lm1 = legendre(L-1, mu);
-%     pi_Lm1 = -squeeze(P_Lm1(2,:)) ./ sin(theta);
-% end
-% 
-% tau_L = L .* mu .* pi_L - (L + 1) .* pi_Lm1;
+
+normalize(kilju)
