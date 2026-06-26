@@ -1,23 +1,23 @@
 function [mie_tot, D, N] = totalintensity_fun(options)
-D = 0.001:options.Dresolution:options.Dmax;   % 1 x D
+D = options.D;
 r = D./2;
-
-N = lognpdf(D, options.Dmu, options.Dsigma); % T x D
-
+N = lognpdf(D, options.Dmu, options.Dsigma);
 theta = options.theta_s;
 lambda = options.lambda;
-
 T = size(N,1);
-wvl = size(lambda,1);
+wvl = length(lambda);
+mie_tot = zeros(T, wvl);
 
-mie_tot = zeros(T,wvl);
-
-% Mie sama kaikille T
 for i = 1:wvl
-    I_mie = mie_fun(theta, lambda(i), r, options.m_yeast, options.m_water);
-    I_mie = I_mie(:)';   % nD x wvl
+    I_mie_r = zeros(T, length(r));
+    for k = 1:length(r)
+        I_mie = mie_fun(theta, lambda(i), r(k), options.m_yeast, options.m_water);
+        I_mie_r(:,k) = I_mie;
+    end
+
     for t = 1:T
-        mie_tot(t, i) = trapz(D, I_mie .* N(t,:));
+        Nnorm = N(t,:) ./ sum(N(t,:));
+        mie_tot(t,i) = sum(I_mie_r(t,:) .* Nnorm);
     end
 end
 

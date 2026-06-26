@@ -1,18 +1,19 @@
 function I_mie = mie_fun(theta, lambda, r, m_yeast, m_water)
 lambda = lambda / m_water;
 m = m_yeast / m_water;
-alpha = (2*pi*r(:)) / lambda;          % Nr x 1
-Lmax_vec = ceil(alpha + 4*(alpha.^(1/3) + 2));
-Lmax = max(Lmax_vec);
+alpha = (2*pi*r) / lambda;          % Nr x 1
+Lmax = ceil(alpha + 4*(alpha.^(1/3) + 2));
 L = 1:Lmax;                            % 1 x Lmax
 [pi_L, tau_L] = pi_tau_fun(Lmax, theta);
-
 a_L = a_L_fun(L, alpha, m);            % Nr x Lmax
 b_L = b_L_fun(L, alpha, m);            % Nr x Lmax
-mask = L <= Lmax_vec;                  % Nr x Lmax
-a_L(~mask) = 0;
-b_L(~mask) = 0;
 
+if any(isnan(a_L(:))) || any(isinf(a_L(:)))
+    warning("a_L unstable")
+end
+if any(isnan(b_L(:))) || any(isinf(b_L(:)))
+    warning("b_L unstable")
+end
 coeff = (2*L + 1) ./ (L .* (L + 1));   % 1 x Lmax
 S1 = (coeff .* a_L) * pi_L + (coeff .* b_L) * tau_L;
 S2 = (coeff .* a_L) * tau_L + (coeff .* b_L) * pi_L;
@@ -21,7 +22,6 @@ I0 = abs(S1).^2;
 I90 = abs(S2).^2;
 I_sca = (I0 + I90) * (lambda/(2*pi))^2;
 I_mie = I_sca / 2;
-
 
 %size(a_L)   %= [length(r), Lmax]
 %size(b_L)   %= [length(r), Lmax]
@@ -81,7 +81,7 @@ end
 
 %*************************************%
 function a_L = a_L_fun(L, alpha, m)
-    [nu, alpha] = meshgrid(L, alpha);
+    nu = L;
     psi   = psi_fun(nu, alpha);
     dpsi  = dpsi_fun(nu, alpha);
     psim  = psim_fun(nu, alpha, m);
@@ -92,7 +92,7 @@ function a_L = a_L_fun(L, alpha, m)
 end
 
 function b_L = b_L_fun(L, alpha, m)
-    [nu, alpha] = meshgrid(L, alpha);
+    nu = L;
     psi   = psi_fun(nu, alpha);
     dpsi  = dpsi_fun(nu, alpha);
     psim  = psim_fun(nu, alpha, m);
