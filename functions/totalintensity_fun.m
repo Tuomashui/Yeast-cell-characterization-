@@ -12,6 +12,6 @@ for j = 1:size(options.theta_s,2)
         mie_tot(i,:) = I_mie; % aallonpituus x hiukkaskoko
     end
 end
-mie_tot = trapz(r, mie_tot .* N, 2); % aallonpituus x 1
-mie_tot = mie_tot ./ max(mie_tot);
+mie_tot = trapz(r, mie_tot .* N, 2) / length(D); % aallonpituus x 1
+summa = sum(mie_tot)
 end

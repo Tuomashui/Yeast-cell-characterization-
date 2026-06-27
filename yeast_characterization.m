@@ -8,9 +8,14 @@ clearvars
     includeFolders1 = genpath('functions'); % kaikki alikansiot
     addpath( includeFolders1 );
 %
-Y = load("DATA\itottest.mat");
-Y = Y.I_mie;
-opts.lambda = linspace(0.9, 1.7, 1);
+Y = load("DATA\turbo_kilju_täysi.mat");
+Y = Y.data;
+Y = Y{2:10:24000,2:end};
+Y = normalize(Y,1,"zscore");
+Y = Y + abs(min(Y));
+Y = log10(Y);
+opts.lambda = linspace(0.956, 1.702, 128);
+opts.lambda = opts.lambda(:, [2]);
 
 %Y = Y{100:100:50000,2:end};
 %gp_Y = GP_fun(Y');
@@ -18,9 +23,11 @@ opts.lambda = linspace(0.9, 1.7, 1);
 %[coeff, score] = pca(gp_Y);
 %Ycomp1 = (coeff(:,2) .* score(:,2)');
 % DATA
-data.ydata = [opts.lambda', Y(1,:)+100];
+
+data.ydata = GP_fun(Y(300:2000,2));
+
 %
-%
+%%
 % MODEL
 %    model.ssfun    -2*log(likelihood) function
 %    model.priorfun -2*log(pior) prior function
@@ -42,8 +49,8 @@ model.modelfun = @modelfun;
 %{'par1',       initial, min, max, pri_mu, pri_sig, targetflag, localflag}
 params = {
     {'dmax',  7, 6, 9, 7, 0.25};
-    {'dmu',     1.1, 1, 1.5, 1.4, 0.2};
-    {'dsigma',     1, 0.75, 1.3, 1.1, 0.25};
+    %{'dmu',     1.1, 1, 1.5, 1.4, 0.2};
+    %{'dsigma',     1, 0.75, 1.3, 1.1, 0.25};
     %{'theta', pi/180, 0, pi/180*10, 0.1, 0.1};
     %{'hiivarefraktio', 1.4, 1.2, 1.5, 1.35, 0.05};
     %{'baseline', 0, -2, 2, 0, 1}
