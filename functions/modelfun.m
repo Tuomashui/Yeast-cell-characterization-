@@ -1,16 +1,21 @@
 function y = modelfun(data, theta)
-    t = data.xdata;
-    opts.lambda = 0.956; %mikrometri
-    opts.Dresolution = 0.1; %mikrometri
-    opts.Dmax = theta(1);
-    opts.Dmin = 0.01;
-    opts.Dmu = 1;
-    opts.Dsigma = 1;
-    opts.theta_s = pi/180 * asind(0.22);
-    opts.m_yeast = 1.4;
+   
+    opts.lambda = linspace(0.956, 1.702, 128)'; %mikrometri
+    opts.lambda = opts.lambda(1:5:30,:); %mikrometri
+    
+    opts.m_yeast = 1.4; % * opts.tsize;
     opts.m_water = 1.331;
-    I_mie = totalintensity_fun(opts);
+    angle = asin(0.22);
+    opts.theta_s = angle;
+    opts.NW = theta(1);
+    opts.Dmu = log(theta(2));
+    opts.Dsigma = theta(3);
+    opts.muW = theta(4);
+    opts.sigmaW = theta(5);
+    opts.D = linspace(0.0001,30,160);
 
-    y = I_mie;
+    I = totalintensity_fun(opts);
+    size(I);
+    y = I';
 
 end

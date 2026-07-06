@@ -9,19 +9,30 @@ addpath( includeFolders );
 
 heinaturbo = load("DATA\heinakuu25Turbot.mat");
 heinaturbo = heinaturbo.heinaturboABS(1:100:end,:);
-heinaturbonorm = normalize(heinaturbo,1,"zscore");
-heinaturbonorm = heinaturbonorm([1:24,26:end], :);
+heinaturbo = heinaturbo([1:24,26:end],:);
+data.ydata = heinaturbo(1,1:2:30);
+data.ydata = data.ydata / max(data.ydata);
+%
+opts.t = 1';
+opts.tsize = ones(size(opts.t));
+opts.lambda = linspace(0.956, 1.702, 128)'; %mikrometri
+opts.lambda = opts.lambda(1:2:30,:); %mikrometri
 
-opts.t = (1:1)';
-opts.lambda = linspace(0.956, 1.702, 5)'; %mikrometri
-opts.Dmu = log(2.5)*opts.t;
-opts.Dsigma = 0.5 * ones(size(opts.t));
-opts.m_yeast = 1.40;
-opts.m_water = 1.33;
-opts.theta_s = pi/180 * asind(0.22);
+opts.m_yeast = 1.4; % * opts.tsize;
+opts.m_water = 1.331;
+angle = asin(0.22);
+opts.theta_s = angle;
+opts.NW = theta(1);
+opts.muW = theta(2);
+opts.sigmaW = theta(3);
+opts.Dmu = log(theta(4));
+opts.Dsigma = theta(5);
 
-opts.D = linspace(0.001,20,800);
-I = totalintensity_fun(opts);
+opts.D = linspace(0.0001,30,200);
+[I1, I_angle, D, N] = totalintensity_fun(opts);
+%
+figure; hold on; grid on;
+plot(opts.lambda, I1'); plot(opts.lambda, data.ydata, 'y.-', LineWidth=1)
 
 %%
 %figure
