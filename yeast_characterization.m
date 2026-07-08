@@ -8,24 +8,35 @@ clearvars
     includeFolders1 = genpath('functions'); % kaikki alikansiot
     addpath( includeFolders1 );
 heinaturbo = load("DATA\heinakuu25Turbot.mat");
-heinaturbo = heinaturbo.heinaturboABS(1000:100:7000,:);
-heinaturbo = heinaturbo([1:24,26:end],:);
+A = heinaturbo.heinaturboABS(1:100:end,:);
 
-lambda_step = 5;
 
-data.ydata = heinaturbo(1,1:lambda_step:30);
-data.ydata = (data.ydata / max(data.ydata))';
-data.xdata = (1:2)'; % Rivivektori
 
-%
+lambda_step = 10;
+A = A([1:24,26:33,35:end],1:lambda_step:end);
+A = A([1, 50, 125, 175, 225], :);
+A = normalize(A,1);
+
+
+data.ydata = A(:,:);
+data.xdata = (1:5)'; % Rivivektori
 
 opts.lambda = linspace(0.956, 1.702, 128)'; %mikrometri
-opts.lambda = opts.lambda(1:lambda_step:30,:); %mikrometri
-opts.D = linspace(0.0001,30,160);
-opts.m_yeast = 1.4; % * opts.tsize;
+opts.lambda = opts.lambda(1:lambda_step:end,:); %mikrometri
+data.ydata = [opts.lambda, data.ydata'];
+opts.t = data.xdata;
+
 opts.m_water = 1.331;
+opts.m_yeast = 1.4;
 angle = asin(0.22);
 opts.theta_s = angle;
+
+opts.m_yeast = 1.4;
+
+
+opts.sigmaW = 1;
+opts.D = linspace(0.0001,35,300);
+%
 %
 % MODEL
 %    model.ssfun    -2*log(likelihood) function
@@ -40,8 +51,8 @@ model.S20 = 1;
 model.N0 = 1;
 model.N = length(data.ydata);
 model.nbatch = 1;
-model.modelfun = @modelfun;
-%model.priorfun = priorfun(theta) % priorfun(par,pri_mu,pri_sig)
+model.ssfun = @ssfun_matern;
+%model.priorfun = @priorfun_matern; % priorfun(par,pri_mu,pri_sig)
 
 
 %PARAMS
@@ -52,73 +63,85 @@ model.modelfun = @modelfun;
     %opts.Dmu = log(theta(4));
     %opts.Dsigma = theta(5);
 params = {
-    {'NW', 0.5, 0, 1};
-    {'mu', 2, 0, 4};
-    {'sigma', 0.2, 0, 1};
-    {'muW', 1.5, 0, 3};
-    {'sigmaW', 0.8, 0, 2};
-    %{'baseline', 0, -1, 1, 0, 0.2}
-
+    {'mu0',   2,   0, 5,  2,   0.5};
+    {'k', 0.05, 0, 0.4, 0.1, 0.2}
+    {'sigma',0.2, 0, 1,   0.3, 0.1};
 };
 
+options.qcov = diag([
+    0.08^2;    % mu
+    0.05^2;   % k
+    0.05^2    % sigma
+]);
+
+
 % OPTIONS
-options.updatesigma = 1;
-options.nsimu      = 100;
-options.qcov       =  diag([0.1^2; 0.1^2; 0.1^2; 0.1^2; 0.1^2]);
+options.updatesigma = 0;
+options.nsimu      = 8000;
 options.method     = 'am';
 options.verbosity  = 1;
-options.burnintime = 40;
+options.burnintime = 3500;
 %
 % RUN MCMC
 [results, chain, s2chain] = mcmcrun(model, data, params, options);
 
-
-
-%
-mean_chain = mean(chain);
-
-opts.NW = mean_chain(1);
-opts.Dmu = log(mean_chain(2));
-opts.Dsigma = mean_chain(3);
-opts.muW = mean_chain(4);
-opts.sigmaW = mean_chain(5);
-opts.D = linspace(0.0001,30,200);
-I = totalintensity_fun(opts);
-figure;
-plot(data.xdata, data.ydata,'b--')
-hold on
-plot(data.xdata, I, 'y.-')
 %%
 clc
-step = 30;
+close all
+step = options.burnintime / 10;
 mcmcplot(chain(options.burnintime:step:options.nsimu,:),1:size(params,1),[],'acf')
 mcmcplot(chain(options.burnintime:step:options.nsimu,:),1:size(params,1),[],'hist', 100, 'lognor')
 
 out=mcmcpred(results,chain(options.burnintime:step:options.nsimu,:), s2chain(options.burnintime:step:end,:), data, @modelfun);
 figure; subplot(1,2,1); hold on;
 mcmcpredplot(out, data)
+
 C = chain(options.burnintime:step:end,:);
 
-ssq = zeros(size(C,1),1);
+%
+meanC = mean(C);
+mu_t = meanC(1)+meanC(2)*opts.t;
+opts.Dsigma = meanC(3);
+% Data
+Y = data.ydata(:,2:end);          % (lambda x time)
+x = data.ydata(:,1);
+Nt = size(Y,2);
 
-for i = 1:size(C,1)
-    % mcmcssfun(par,data,local,modelfun)
-    ssq(i) = mcmcssfun(C(i,:), data, [0, 0, 0, 0, 0], @modelfun);
+figure
+
+
+for t = 1:Nt
+
+    % Päivitä parametrit ajanhetkelle t tarvittaessa
+    opts.Dmu = mu_t(t);
+
+    % Mie
+    [I, numericalerror] = totalintensity_fun(opts);
+    I = I(:);
+
+    % Data
+    y = Y(:,t);
+
+    % Residuaali
+    residual = y - I;
+
+    % GP residuaalille
+    [gp_residual, ~] = GP_fun_ss(residual, x);
+    gp_residual = gp_residual(:);
+
+    % Mie + GP
+    I_gp = I + gp_residual;
+
+    % Piirrä
+    subplot(1,2,1); hold on; grid on;
+    plot(x, y, 'y.-')
+    plot(x, I, 'r-')
+    subplot(1,2,2); hold on; grid on;
+    plot(x, I_gp, 'b-')
+
 end
 
-[~, idx] = min(ssq);
-map = C(idx,:);
-
-
-%%
-opts.NW = map(1);
-opts.Dmu = log(map(2));
-opts.Dsigma = map(3);
-opts.muW = map(4);
-opts.sigma = map(5);
-
-I = totalintensity_fun(opts);
-
-plot(data.ydata,'b--')
-hold on
-plot(I, 'y.-')
+grid on
+xlabel('Wavelength')
+ylabel('Intensity')
+legend

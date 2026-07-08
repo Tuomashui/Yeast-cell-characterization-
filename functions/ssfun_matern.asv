@@ -1,0 +1,34 @@
+function ss = ssfun_matern(theta, data)
+
+    y = data.ydata(:,2);
+
+    opts.t = 1;
+    opts.tsize = ones(size(opts.t));
+    opts.lambda = linspace(0.956, 1.702, 128)'; %mikrometri
+    opts.lambda = opts.lambda(1:10:end,:); %mikrometri
+    
+    % * opts.tsize;
+    opts.m_water = 1.331;
+    opts.m_yeast = 1.4;
+    angle = asin(0.22) / 2;
+    opts.theta_s = angle;
+    opts.NW = theta(1);
+    opts.Dmu = log(theta(2));
+    opts.muW = theta(3);
+    opts.m_yeast = 1.4;
+    opts.Dsigma = 0.3;
+    opts.sigmaW = 1;
+    opts.D = linspace(0.0001,40,170);
+    model = totalintensity_fun(opts);
+    model = model';
+
+    residual = y(:)-model;
+
+    % GP cov
+    [~,K] = GP_fun_ss(residual,lambda);
+    C = K + 0.01*eye(length(y));
+    L = chol(C,'lower');
+    alpha = L'\(L\residual);
+    ss = 0.5*residual'*alpha + sum(log(diag(L))) ...
+       + 0.5*length(y)*log(2*pi);
+end

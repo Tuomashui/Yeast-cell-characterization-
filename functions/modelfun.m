@@ -1,21 +1,22 @@
-function y = modelfun(data, theta)
+function model = modelfun(data, theta)
    
+    y = data.ydata(:,2);
+    opts.t = data.xdata;
+    opts.Dmu = theta(1)+theta(2)*opts.t;
+    opts.Dsigma = theta(3);
+
     opts.lambda = linspace(0.956, 1.702, 128)'; %mikrometri
-    opts.lambda = opts.lambda(1:5:30,:); %mikrometri
-    
-    opts.m_yeast = 1.4; % * opts.tsize;
+    opts.lambda = opts.lambda(1:10:end,:); %mikrometri
+
+    % * opts.tsize;
     opts.m_water = 1.331;
+    opts.m_yeast = 1.4;
     angle = asin(0.22);
     opts.theta_s = angle;
-    opts.NW = theta(1);
-    opts.Dmu = log(theta(2));
-    opts.Dsigma = theta(3);
-    opts.muW = theta(4);
-    opts.sigmaW = theta(5);
-    opts.D = linspace(0.0001,30,160);
-
-    I = totalintensity_fun(opts);
-    size(I);
-    y = I';
-
+   
+    opts.m_yeast = 1.4;
+    opts.sigmaW = 1;
+    opts.D = linspace(0.0001,35,300);
+    model = totalintensity_fun(opts);
+    %disp('täällä ei pitäisi olla')
 end
