@@ -1,11 +1,18 @@
-function I_mie = mie_fun(theta, lambda, r, m_yeast, m_water)
+function I_mie = mie_fun(lambda)
+    % INIT INFROMATION
+    m_water = 1.331;
+    m_yeast = 1.4;
+    angle = asin(0.22) / 2;
+    D = linspace(0.0001,20,300);
+    r = D./2;
+    %%%%%%%%%%%%%%%%%%%
     lambda = lambda / m_water;
     m = m_yeast / m_water;
     alpha = (2*pi*r(:)) / lambda;          % Nr x 1
     Lmax_vec = ceil(alpha + 4*(alpha.^(1/3) + 2));
     Lmax = max(Lmax_vec);
     L = 1:Lmax;                            % 1 x Lmax
-    [pi_L, tau_L] = pi_tau_fun(Lmax, theta);
+    [pi_L, tau_L] = pi_tau_fun(Lmax, angle);
     
     a_L = a_L_fun(L, alpha, m);            % Nr x Lmax
     b_L = b_L_fun(L, alpha, m);            % Nr x Lmax
@@ -22,7 +29,6 @@ function I_mie = mie_fun(theta, lambda, r, m_yeast, m_water)
     I_sca = (I0 + I90) * lambda/(4*pi^2);
     I_mie = I_sca / 2;
     
-    
     %size(a_L)   %= [length(r), Lmax]
     %size(b_L)   %= [length(r), Lmax]
     %size(pi_L)  %= [Lmax, length(theta)]
@@ -34,8 +40,8 @@ function [pi_L, tau_L] = pi_tau_fun(Lmax, theta)
     mu = cos(theta);
     tau_L = zeros(length(1:Lmax), length(theta));
     pi_L = zeros(length(1:Lmax), length(theta));
-    pi_L(1,:)=1;
-    pi_L(2,:)=3*mu;
+    pi_L(1,:)= 1;
+    pi_L(2,:)= 3*mu;
     tau_L(1,:) = mu;
     tau_L(2,:) = 6*mu.^2 - 3;
     for n=3:Lmax

@@ -10,34 +10,25 @@ clearvars
 heinaturbo = load("DATA\heinakuu25Turbot.mat");
 A = heinaturbo.heinaturboABS(1:100:end,:);
 
+data.lambdastep = 2;
+A = A([1:24,26:33,35:end],1:data.lambdastep:end);
 
+data.ydata = A(15:2:100, :);
+data.xdata = (1:length(data.ydata(:,1)))'; % Rivivektori
 
-lambda_step = 10;
-A = A([1:24,26:33,35:end],1:lambda_step:end);
-A = A([1, 50, 125, 175, 225], :);
-A = normalize(A,1);
-
-
-data.ydata = A(:,:);
-data.xdata = (1:5)'; % Rivivektori
-
-opts.lambda = linspace(0.956, 1.702, 128)'; %mikrometri
-opts.lambda = opts.lambda(1:lambda_step:end,:); %mikrometri
-data.ydata = [opts.lambda, data.ydata'];
+lambda_vec = linspace(0.956, 1.702, 128)'; %mikrometri
+lambda = lambda_vec(1:data.lambdastep:end,:); %mikrometri
 opts.t = data.xdata;
 
-opts.m_water = 1.331;
-opts.m_yeast = 1.4;
-angle = asin(0.22);
-opts.theta_s = angle;
+wvl = length(lambda);
+data.ydata = [lambda, data.ydata'];
 
-opts.m_yeast = 1.4;
-
-
-opts.sigmaW = 1;
-opts.D = linspace(0.0001,35,300);
-%
-%
+data.mie = zeros(0,0);
+for i = 1:wvl
+    mie = mie_fun(lambda(i));
+    data.mie(i,:) = mie;
+end
+%data.mie = normalize(data.mie,1,"zscore");
 % MODEL
 %    model.ssfun    -2*log(likelihood) function
 %    model.priorfun -2*log(pior) prior function
@@ -57,91 +48,116 @@ model.ssfun = @ssfun_matern;
 
 %PARAMS
 %{'par1',       initial, min, max, pri_mu, pri_sig, targetflag, localflag}
-    %opts.NW = theta(1);
-    %opts.muW = theta(2);
-    %opts.sigmaW = theta(3);
-    %opts.Dmu = log(theta(4));
-    %opts.Dsigma = theta(5);
+%theta(1) = D0      % alkukoko
+%theta(2) = Dmax    % maksimikoko
+%theta(3) = k       % kasvunopeus
+%theta(4) = nu      % muotoparametri
 params = {
-    {'mu0',   2,   0, 5,  2,   0.5};
-    {'k', 0.05, 0, 0.4, 0.1, 0.2}
-    {'sigma',0.2, 0, 1,   0.3, 0.1};
+    {'D0',   2.0,  0.2,  10,   1.0, 0.3};
+    {'Dmax', 8.0,  2.0, 10,   8.0, 1.0};
+    {'k',    0.10, 0.001, 1.0, 0.10, 0.05};
+    {'b',    0.05, 0.00, 0.5, 0.05, 0.05};
+    %{'nu',   1.0,  0.2,  5.0, 1.0, 0.5};
+    {'a',    0.1, 0.01, 0.5, 0.30, 0.2};
 };
 
 options.qcov = diag([
-    0.08^2;    % mu
-    0.05^2;   % k
-    0.05^2    % sigma
+    0.05^2;    % mu
+    0.05^2;   % A
+    0.05^2;    % sigma0
+    0.05^2    % B
+    0.05^2    % alpha
+    0.05^2    % baseline
 ]);
 
 
 % OPTIONS
 options.updatesigma = 0;
-options.nsimu      = 8000;
+options.nsimu      = 10000;
 options.method     = 'am';
 options.verbosity  = 1;
 options.burnintime = 3500;
-%
+
 % RUN MCMC
 [results, chain, s2chain] = mcmcrun(model, data, params, options);
 
 %%
 clc
 close all
-step = options.burnintime / 10;
+step = 20;
 mcmcplot(chain(options.burnintime:step:options.nsimu,:),1:size(params,1),[],'acf')
-mcmcplot(chain(options.burnintime:step:options.nsimu,:),1:size(params,1),[],'hist', 100, 'lognor')
+mcmcplot(chain(options.burnintime:step:options.nsimu,:),1:size(params,1),[],'hist', 100, 'normal') % ('normal', 'lognor', or 'kernel')
 
 out=mcmcpred(results,chain(options.burnintime:step:options.nsimu,:), s2chain(options.burnintime:step:end,:), data, @modelfun);
 figure; subplot(1,2,1); hold on;
-mcmcpredplot(out, data)
+%mcmcpredplot(out, data, data.ydata)
 
 C = chain(options.burnintime:step:end,:);
 
 %
+figure;
+
 meanC = mean(C);
-mu_t = meanC(1)+meanC(2)*opts.t;
-opts.Dsigma = meanC(3);
-% Data
-Y = data.ydata(:,2:end);          % (lambda x time)
+disp(num2str(meanC))
+
+opts.Dmu = meanC(2) ./ (1 + ((meanC(2)-meanC(1))/meanC(1)).*exp(-meanC(3).*opts.t));
+opts.Dsigma = meanC(5) + meanC(4).*opts.t;
+
+[Intensity, D, N, numerror] = integral_fun(data, opts);
+model = Intensity;
+
+Y = data.ydata(:,2:end);      % lambda x time
 x = data.ydata(:,1);
-Nt = size(Y,2);
+Nt = length(opts.t);
 
-figure
-
-
+% GP-korjattu malli
+model_gp = zeros(size(model));
+gp_res_all = zeros(0,0);
 for t = 1:Nt
-
-    % Päivitä parametrit ajanhetkelle t tarvittaessa
-    opts.Dmu = mu_t(t);
-
-    % Mie
-    [I, numericalerror] = totalintensity_fun(opts);
-    I = I(:);
-
-    % Data
-    y = Y(:,t);
-
-    % Residuaali
-    residual = y - I;
-
-    % GP residuaalille
-    [gp_residual, ~] = GP_fun_ss(residual, x);
-    gp_residual = gp_residual(:);
-
-    % Mie + GP
-    I_gp = I + gp_residual;
-
-    % Piirrä
-    subplot(1,2,1); hold on; grid on;
-    plot(x, y, 'y.-')
-    plot(x, I, 'r-')
-    subplot(1,2,2); hold on; grid on;
-    plot(x, I_gp, 'b-')
-
+    residual = Y(:,t) - model(:,t);
+    [gp_residual,~] = GP_fun_ss(residual,x);
+    model_gp(:,t) = model(:,t) + gp_residual(:);
+    gp_res_all(:,t) = gp_residual;
 end
 
-grid on
+
+subplot(3,2,1)
+mesh(lambda, opts.t, Y')
 xlabel('Wavelength')
-ylabel('Intensity')
-legend
+ylabel('Time')
+zlabel('Intensity')
+title('Measured data')
+view(45,30)
+
+subplot(3,2,2)
+mesh(lambda, opts.t, model')
+xlabel('Wavelength')
+ylabel('Time')
+zlabel('Intensity')
+title('Mie model')
+view(45,30)
+
+subplot(3,2,3)
+mesh(lambda, opts.t, model_gp')
+xlabel('Wavelength')
+ylabel('Time')
+zlabel('Intensity')
+title('Mie + GP')
+view(45,30)
+
+
+subplot(3,2,4)
+mesh(lambda, opts.t, gp_res_all')
+xlabel('Wavelength')
+ylabel('Time')
+zlabel('Intensity')
+title('GP residual')
+view(45,30)
+
+
+subplot(3,2,[5,6])
+plot(D,N(1:5:end,:))
+ylabel('Time')
+xlabel('Particle diameter')
+zlabel('Density')
+title('Particle size distribution')
