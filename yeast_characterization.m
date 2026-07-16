@@ -9,13 +9,12 @@ clearvars
     addpath( includeFolders1 );
 heinaturbo = load("DATA\heinakuu25Turbot.mat");
 A = heinaturbo.heinaturboABS(1:100:end,:);
-
+%A = A + abs(min(A(:)));
+%
 data.lambdastep = 2;
 A = A([1:24,26:33,35:end],1:data.lambdastep:end);
-
-data.ydata = A(15:2:100, :);
+data.ydata = normalize(A(15,:),2,"range");
 data.xdata = (1:length(data.ydata(:,1)))'; % Rivivektori
-
 lambda_vec = linspace(0.956, 1.702, 128)'; %mikrometri
 lambda = lambda_vec(1:data.lambdastep:end,:); %mikrometri
 opts.t = data.xdata;
@@ -53,21 +52,21 @@ model.ssfun = @ssfun_matern;
 %theta(3) = k       % kasvunopeus
 %theta(4) = nu      % muotoparametri
 params = {
-    {'D0',   2.0,  0.2,  10,   1.0, 0.3};
-    {'Dmax', 8.0,  2.0, 10,   8.0, 1.0};
-    {'k',    0.10, 0.001, 1.0, 0.10, 0.05};
-    {'b',    0.05, 0.00, 0.5, 0.05, 0.05};
+    {'mu',   1,  0.1,  15};
+    {'sigma', 0.1,  0, 1};
+    %{'k',    0.10, 0.001, 1.0, 0.10, 0.05};
+    %{'b',    0.05, 0.00, 0.5, 0.05, 0.05};
     %{'nu',   1.0,  0.2,  5.0, 1.0, 0.5};
-    {'a',    0.1, 0.01, 0.5, 0.30, 0.2};
+    %{'a',    0.1, 0.01, 0.5, 0.30, 0.2};
 };
 
 options.qcov = diag([
     0.05^2;    % mu
     0.05^2;   % A
-    0.05^2;    % sigma0
-    0.05^2    % B
-    0.05^2    % alpha
-    0.05^2    % baseline
+    %0.05^2   % sigma0
+    %0.05^2    % B
+    %0.05^2    % alpha
+    %0.05^2    % baseline
 ]);
 
 
@@ -84,32 +83,28 @@ options.burnintime = 3500;
 %%
 clc
 close all
-step = 20;
+step = 4;
 mcmcplot(chain(options.burnintime:step:options.nsimu,:),1:size(params,1),[],'acf')
-mcmcplot(chain(options.burnintime:step:options.nsimu,:),1:size(params,1),[],'hist', 100, 'normal') % ('normal', 'lognor', or 'kernel')
+mcmcplot(chain(options.burnintime:step:options.nsimu,:),1:size(params,1),[], 'hist', 'lognor') % ('normal', 'lognor', or 'kernel')
 
 out=mcmcpred(results,chain(options.burnintime:step:options.nsimu,:), s2chain(options.burnintime:step:end,:), data, @modelfun);
-figure; subplot(1,2,1); hold on;
-%mcmcpredplot(out, data, data.ydata)
-
-C = chain(options.burnintime:step:end,:);
-
+mcmcpredplot(out, data, data.ydata(:,1))
 %
-figure;
+C = chain(options.burnintime:step:end,:);
 
 meanC = mean(C);
 disp(num2str(meanC))
 
-opts.Dmu = meanC(2) ./ (1 + ((meanC(2)-meanC(1))/meanC(1)).*exp(-meanC(3).*opts.t));
-opts.Dsigma = meanC(5) + meanC(4).*opts.t;
+opts.Dmu = meanC(1); %meanC(2) ./ (1 + ((meanC(2)-meanC(1))/meanC(1)).*exp(-meanC(3).*opts.t));
+opts.Dsigma = meanC(2);
 
 [Intensity, D, N, numerror] = integral_fun(data, opts);
 model = Intensity;
 
+%%
 Y = data.ydata(:,2:end);      % lambda x time
 x = data.ydata(:,1);
 Nt = length(opts.t);
-
 % GP-korjattu malli
 model_gp = zeros(size(model));
 gp_res_all = zeros(0,0);
@@ -121,43 +116,8 @@ for t = 1:Nt
 end
 
 
-subplot(3,2,1)
-mesh(lambda, opts.t, Y')
-xlabel('Wavelength')
-ylabel('Time')
-zlabel('Intensity')
-title('Measured data')
-view(45,30)
-
-subplot(3,2,2)
-mesh(lambda, opts.t, model')
-xlabel('Wavelength')
-ylabel('Time')
-zlabel('Intensity')
-title('Mie model')
-view(45,30)
-
-subplot(3,2,3)
-mesh(lambda, opts.t, model_gp')
-xlabel('Wavelength')
-ylabel('Time')
-zlabel('Intensity')
-title('Mie + GP')
-view(45,30)
-
-
-subplot(3,2,4)
-mesh(lambda, opts.t, gp_res_all')
-xlabel('Wavelength')
-ylabel('Time')
-zlabel('Intensity')
-title('GP residual')
-view(45,30)
-
-
-subplot(3,2,[5,6])
-plot(D,N(1:5:end,:))
-ylabel('Time')
-xlabel('Particle diameter')
-zlabel('Density')
-title('Particle size distribution')
+plot(gp_res_all); hold on; grid on; 
+plot(Intensity+gp_res_all)
+plot(data.ydata(:,2))
+plot(Intensity, 'y--')
+legend('GP-residual', 'GP+mie', 'kilju', 'Mie')

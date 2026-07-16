@@ -5,9 +5,9 @@ function [gpdata, K, C] = GP_fun_ss(data, lambda)
 y = data(:);
 lambda = lambda(:);
 % GP-hyperparametrit
-sigma2 = 0.3;          % prosessin varianssi
-ell = 0.2;          % pituusskaala (µm)
-sigma_noise2 = 0.2; % kohinavarianssi
+sigma2 = 0.5;          % prosessin varianssi
+ell = 5;          % pituusskaala (µm)
+sigma_noise2 = 0.5; % kohinavarianssi
 % Etäisyysmatriisi
 dist = abs(lambda - lambda');
 % Matérn 3/2

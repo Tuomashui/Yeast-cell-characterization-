@@ -26,7 +26,7 @@ function I_mie = mie_fun(lambda)
     
     I0 = abs(S1).^2;
     I90 = abs(S2).^2;
-    I_sca = (I0 + I90) * lambda/(4*pi^2);
+    I_sca = (I0 + I90) * lambda^2/(4*pi^2);
     I_mie = I_sca / 2;
     
     %size(a_L)   %= [length(r), Lmax]

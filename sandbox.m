@@ -10,11 +10,11 @@ addpath( includeFolders );
 heinaturbo = load("DATA\heinakuu25Turbot.mat");
 A = heinaturbo.heinaturboABS(1:100:end,:);
 
-lambdastep = 5;
+lambdastep = 1;
 A = A([1:24,26:33,35:end],1:lambdastep:end);
-A = A([1, 50, 125, 175, 225], :);
-A = normalize(A,1);
-
+A = A(:, :);
+%A = normalize(A,1);
+%%
 data.ydata = A(:,:);
 data.xdata = (1:5)'; % Rivivektori
 
@@ -35,6 +35,8 @@ for i = 1:wvl
 end
 
 [Intensity, D, N] = integral_fun(data, opts);
+%%
+mesh(lambda, D, data.mie')
 
 %%
 % PCA

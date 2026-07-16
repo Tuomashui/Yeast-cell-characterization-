@@ -11,4 +11,5 @@ end
 numError = trapz(D, N_dist, 2);
 dD = D(2)-D(1);
 mie_tot = dD * (data.mie * N_dist.');
+%mie_tot = normalize(mie_tot,1,"range");
 end

@@ -1,18 +1,16 @@
 function ss = ssfun_matern(theta, data)
-
 Y = data.ydata(:,2:end);
 lambda_vec = linspace(0.956, 1.702, 128)'; %mikrometri
 lambda = lambda_vec(1:data.lambdastep:end,:); %mikrometri
 opts.t = data.xdata;
-opts.Dmu = theta(2) ./ (1 + ((theta(2)-theta(1))/theta(1)).*exp(-theta(3).*opts.t)).^(1/theta(4));
-opts.Dsigma  = theta(5) + theta(4).*opts.Dmu;
+opts.Dmu = theta(1); %theta(2) ./ (1 + ((theta(2)-theta(1))/theta(1)).*exp(-theta(3).*opts.t));
+opts.Dsigma  = theta(2);
 
 I = integral_fun(data, opts);
-model = I;
 ss = 0;
 for t = 1:length(opts.t)
     y = Y(:,t);
-    model_t = model(:,t);
+    model_t = I(:,t);
     residual = y - model_t;
     % GP covariance
     [~,~,C] = GP_fun_ss(residual,lambda);
