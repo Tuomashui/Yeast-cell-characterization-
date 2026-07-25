@@ -1,12 +1,12 @@
-function I_mie = mie_fun(lambda)
+function I_mie = miefun(opts)
     % INIT INFROMATION
     m_water = 1.331;
-    m_yeast = 1.4;
-    angle = asin(0.22) / 2;
-    D = linspace(0.0001,20,300);
+    m_yeast = opts.myeast;
+    angle = opts.angle;
+    D = opts.D;
     r = D./2;
     %%%%%%%%%%%%%%%%%%%
-    lambda = lambda / m_water;
+    lambda = opts.lambda / m_water;
     m = m_yeast / m_water;
     alpha = (2*pi*r(:)) / lambda;          % Nr x 1
     Lmax_vec = ceil(alpha + 4*(alpha.^(1/3) + 2));
