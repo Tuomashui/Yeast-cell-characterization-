@@ -13,7 +13,7 @@ A = heinaturbo.heinaturboABS(1:100:end,:);
 %
 data.lambdastep = 2;
 A = A([1:24,26:33,35:end],1:data.lambdastep:end);
-data.ydata = normalize(A(105,:),2,"range");
+data.ydata = normalize(A(15:2:100,:),2,"range");
 data.xdata = (1:length(data.ydata(:,1)))'; % Rivivektori
 lambda_vec = linspace(0.956, 1.702, 128)'; %mikrometri
 lambda = lambda_vec(1:data.lambdastep:end,:); %mikrometri
@@ -41,7 +41,8 @@ model.S20 = 1;
 model.N0 = 1;
 model.N = length(data.ydata);
 model.nbatch = 1;
-model.ssfun = @ssfun_matern;
+model.modelfun = @modelfun;
+%model.ssfun = @ssfun_matern;
 %model.priorfun = @priorfun_matern; % priorfun(par,pri_mu,pri_sig)
 
 
@@ -121,7 +122,3 @@ plot(Intensity+gp_res_all)
 plot(data.ydata(:,2))
 plot(Intensity, 'y--')
 legend('GP-residual', 'GP+mie', 'kilju', 'Mie')
-
-disp(['Yeast diameter: ', num2str(exp(meanC(1)))])
-
-

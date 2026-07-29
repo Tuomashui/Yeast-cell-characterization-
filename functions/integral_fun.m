@@ -1,7 +1,7 @@
 function [mie_tot, D, N_dist, numError] = integral_fun(data, opts)
 
 D = opts.D;
-N1 = lognpdf(D, opts.Dmu, opts.Dsigma);
+N1 = lognpdf(D, log(opts.Dmu), opts.Dsigma);
 %N2 = (1-w) * lognpdf(options.D, options.Dmu*options.muW, options.Dsigma * options.sigmaW);
 N_dist = N1; %+ N2;
 size(N_dist);
