@@ -9,15 +9,16 @@ clearvars
     includeFolders1 = genpath('functions'); % kaikki alikansiot
     addpath( includeFolders1 );
 heinaturbo = load("DATA\heinakuu25Turbot.mat");
+miedata_angle = load("mieanglemat.mat");
 A = heinaturbo.heinaturboABS(1:100:end,:);
 
 lambdastep = 1;
 lambda_vec = linspace(0.956, 1.702, 128)'; %mikrometri
 lambda = lambda_vec(1:lambdastep:end,:); %mikrometri
 
-A = A([1:24,26:33,35:end],1:lambdastep:end);
-A = A([15, 80],:);
-data.xdata = (1:length(A(:,1)))'; % Rivivektori
+A = A(:,1:lambdastep:end);
+A = A - min(A);
+data.xdata = (1:size(A,1))'; % Rivivektori
 
 
 ALL_mu = zeros(0,0);
@@ -30,25 +31,10 @@ for j = 1:length(data.xdata)
     data = struct();
     data.xdata = (1:1)'; % Rivivektori
     data.ydata = A(j,:);
-    opts.t = 1; %data.xdata;
-    opts.Dmu = 2;
-    opts.Dsigma = 0.1;
-    angle = linspace(0, asin(0.22), 150); %linspace(0.001, pi/6, 200);
-    opts.myeast = 1.4;
     opts.D = linspace(0.0001, 50, 300);
     wvl = length(lambda);
     data.ydata = [lambda, data.ydata'];
-    data.mie = zeros(0,0);
-    for i = 1:wvl
-        opts.lambda = lambda(i);
-        mie_angle = zeros(0,0);
-        for k = 1:length(angle)
-            opts.angle = angle(i);
-            mie = miefun(opts);
-            mie_angle(k,:) = sum(mie);
-        end
-        data.mie(i,:) = sum(mie_angle) / length(opts.D);
-    end
+    data.mie = miedata_angle.data.mie;
     %data.mie = normalize(data.mie,1,"zscore");
     % MODEL
     %    model.ssfun    -2*log(likelihood) function
@@ -95,10 +81,10 @@ for j = 1:length(data.xdata)
     
     % OPTIONS
     options.updatesigma = 0;
-    options.nsimu      = 10000;
+    options.nsimu      = 20000;
     options.method     = 'am';
     options.verbosity  = 1;
-    options.burnintime = 3500;
+    options.burnintime = 6500;
     
     % RUN MCMC
     [results, chain, s2chain] = mcmcrun(model, data, params, options);

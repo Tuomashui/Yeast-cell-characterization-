@@ -36,3 +36,15 @@ for i = 1:wvl
     mie = miefun(opts);
     data.mie(i,:) = mie;
 end
+
+%%
+    for i = 1:wvl
+        opts.lambda = lambda(i);
+        mie_angle = zeros(0,0);
+        for k = 1:length(angle)
+            opts.angle = angle(i);
+            mie = miefun(opts);
+            mie_angle(k,:) = sum(mie);
+        end
+        data.mie(i,:) = sum(mie_angle) / length(opts.D);
+    end
