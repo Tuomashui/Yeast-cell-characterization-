@@ -3,9 +3,10 @@ Y = data.ydata(:,2:end);
 lambda_vec = linspace(0.956, 1.702, 128)'; %mikrometri
 lambda = lambda_vec(1:data.lambdastep:end,:); %mikrometri
 opts.t = data.xdata;
+opts.D = linspace(0.0001, 50, 300);
 opts.Dmu = theta(1); %theta(2) ./ (1 + ((theta(2)-theta(1))/theta(1)).*exp(-theta(3).*opts.t));
 opts.Dsigma  = theta(2);
-
+opts.k  = theta(3);
 I = integral_fun(data, opts);
 ss = 0;
 %%%%%%%%%%%%%%

@@ -2,11 +2,10 @@ clc
 close all
 clearvars
 
-% tässä nyt vaan esimerkki, jos lähdetään jotenkin näin rakentaa
-    includeFolders = genpath('mcmcstat-master'); % kaikki alikansiot
-    addpath( includeFolders );
-    includeFolders1 = genpath('functions'); % kaikki alikansiot
-    addpath( includeFolders1 );
+includeFolders = genpath('mcmcstat-master'); % kaikki alikansiot
+addpath( includeFolders );
+includeFolders1 = genpath('functions'); % kaikki alikansiot
+addpath( includeFolders1 );
 heinaturbo = load("DATA\heinakuu25Turbot.mat");
 A = heinaturbo.heinaturboABS(1:100:end,:);
 %A = A + abs(min(A(:)));
