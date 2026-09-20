@@ -1,8 +1,6 @@
 clc
 close all
 clearvars
-
-
 % tässä nyt vaan esimerkki, jos lähdetään jotenkin näin rakentaa
     includeFolders = genpath('mcmcstat-master'); % kaikki alikansiot
     addpath( includeFolders );
@@ -24,7 +22,7 @@ data.xdata = (1:size(A,1))'; % Rivivektori
 ALL_mu = zeros(0,0);
 ALL_sigma = zeros(0,0);
 ALL_I = zeros(0,0);
-for j = 1:length(data.xdata)
+for j = 1:1
     model = struct();
     opts = struct();
     options = struct();

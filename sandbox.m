@@ -38,11 +38,11 @@ for i = 1:wvl
 end
 
 %%
-    for i = 1:wvl
+    for i = 1:1
         opts.lambda = lambda(i);
         mie_angle = zeros(0,0);
         for k = 1:length(angle)
-            opts.angle = angle(i);
+            opts.angle = angle(k);
             mie = miefun(opts);
             mie_angle(k,:) = sum(mie);
         end
