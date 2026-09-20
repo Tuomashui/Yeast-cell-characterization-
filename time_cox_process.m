@@ -1,52 +1,50 @@
 clc
 close all
 clearvars
-
-
-% tässä nyt vaan esimerkki, jos lähdetään jotenkin näin rakentaa
 includeFolders = genpath('mcmcstat-master'); % kaikki alikansiot
 addpath( includeFolders );
 includeFolders1 = genpath('functions'); % kaikki alikansiot
 addpath( includeFolders1 );
 heinaturbo = load("DATA\heinakuu25Turbot.mat");
 paleale = load("DATA\2026\laimennusPaleale.mat");
-miedata_angle = load("mieanglemat.mat");
+mie = load("DATA\2026\MieScatter.mat");
+Q_ext = mie.Q_ext_r20_128wvl;
 %A = heinaturbo.heinaturboABS(1:100:end,:);
 palealedata = paleale.laimennusPALEALE_Absorbance__0__19_04_21_727;
 lambdastep = 1;
-lambda_vec = linspace(0.956, 1.702, 128)'; %mikrometri
-lambda = lambda_vec(1:lambdastep:end,:); %mikrometri
+lambda_vec = linspace(0.956, 1.702, 128)';  %mikrometri
+lambda = lambda_vec(1:lambdastep:end,:);    %mikrometri
 
 A = normalize(palealedata,1,"range");
 A = A(1:5:end,:);
-A = GP_fun_wvl(A);
 A = GP_fun_t(A);
-A = A - min(A);
+A = GP_fun_wvl(A);
+%A = A - min(A);
 A = A(1:10:end,:);
 
 %%
-%
 
 opts = struct();
 options = struct();
 data = struct();
 data.xdata = (1:size(A,1))'; % Rivivektori
+tn = length(data.xdata);
+wvln = length(lambda);
 
-
-ALL_mu = zeros(0,0);
-ALL_sigma = zeros(0,0);
-ALL_I = zeros(0,0);
-ALL_N = zeros(0,0);
-All_k = zeros(0,0);
+ALL_mu = zeros(tn,1);
+ALL_sigma = zeros(tn,1);
+ALL_I = zeros(tn,wvln);
+ALL_I0 = zeros(tn, 1);
+ALL_N = zeros(tn,600);
+ALL_numerror = zeros(tn, 1);
 for j = 1:length(data.xdata)
     model = struct();
     data.xdata = (1:1)'; % Rivivektori
     data.ydata = A(j,:);
     data.lambdastep = 1;
-    opts.D = linspace(0.0001, 50, 300);
-    wvl = length(lambda);
     data.ydata = [lambda, data.ydata'];
-    data.mie = miedata_angle.data.mie;
+    data.mie = Q_ext;
+    data.r = linspace(0.1, 20, 600);
     %data.mie = normalize(data.mie,1,"zscore");
     % MODEL
     %    model.ssfun    -2*log(likelihood) function
@@ -68,54 +66,47 @@ for j = 1:length(data.xdata)
     
     %PARAMS
     %{'par1',       initial, min, max, pri_mu, pri_sig, targetflag, localflag}
-    %theta(1) = D0      % alkukoko
-    %theta(2) = Dmax    % maksimikoko
-    %theta(3) = k       % kasvunopeus
-    %theta(4) = nu      % muotoparametri
+    %theta(1) = mu      % keskiarvo
+    %theta(2) = sigma    % varianssi
+
     params = {
         {'mu',   1,  0.1,  15};
-        {'sigma', 0.1,  0, 1};
-        {'k',    0.5, 0.01, 1};
-        %{'b',    0.05, 0.00, 0.5, 0.05, 0.05};
-        %{'nu',   1.0,  0.2,  5.0, 1.0, 0.5};
-        %{'a',    0.1, 0.01, 0.5, 0.30, 0.2};
+        {'sigma', 0.1,  0, 0.5};
+        {'Ntotal', 0.5,  0.1, 1};
     };
     
     options.qcov = diag([
         0.05^2;     % mu
-        0.05^2;     % A
-        0.05^2      % k
-        %0.05^2    % B
-        %0.05^2    % alpha
-        %0.05^2    % baseline
+        0.05^2;     % sigma
+        0.05^2;     % I0
     ]);
-    
     
     % OPTIONS
     options.updatesigma = 0;
-    options.nsimu      = 20000;
+    options.nsimu      = 10000;
     options.method     = 'am';
     options.verbosity  = 0;
-    options.burnintime = 6500;
+    options.burnintime = 3500;
     options.waitbar = 0;
     % RUN MCMC
     [results, chain, s2chain] = mcmcrun(model, data, params, options);
     step = 100;
-    C = chain(options.burnintime:step:end,:);
+    C = chain(options.burnintime:step:end, :);
     meanC = mean(C);
     disp(num2str(meanC))
-    opts.Dmu = meanC(1); %meanC(2) ./ (1 + ((meanC(2)-meanC(1))/meanC(1)).*exp(-meanC(3).*opts.t));
-    opts.Dsigma = meanC(2);
-    opts.k = meanC(3);
-    [Intensity, D, N, numerror] = integral_fun(data, opts);
+    [Intensity, N, numerror] = integral_fun(data, meanC);
     model = Intensity;
     ALL_N(j,:) = N;
     ALL_mu(j,:) = meanC(1);
     ALL_sigma(j,:) = meanC(2);
+    ALL_I0(j,:) = meanC(3);
     ALL_I(j,:) = model;
-    All_k(j,:) = opts.k;
+    ALL_numerror(j,:) = numerror;
 end
-
+%%
+close all; clc;
 figure; hold on; grid on;
-plot(ALL_mu); plot(ALL_sigma), plot(All_k);
-legend('mu', 'sigma', 'k')
+plot(ALL_mu); plot(ALL_sigma); plot(ALL_numerror);
+legend('\mu', '\sigma', 'Integral numerical error');
+figure; mesh(data.r, 1:tn, ALL_N); xlabel('Cell diameter'); ylabel('Time');
+figure; mesh(lambda_vec, 1:tn, ALL_I); hold on; mesh(lambda_vec, 1:tn,A); legend('Mie-scattering', 'Data')

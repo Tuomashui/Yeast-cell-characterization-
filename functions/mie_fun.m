@@ -14,7 +14,7 @@ function [I_mie, K_abs, K_ext, K_sca] = mie_fun(theta, lambda, r)
     coeff = (2.*L + 1) ./ (L.*(L+1));
     S1 = sum( coeff * (a_L.*pi_L + b_L.*tau_L));
     S2 = sum( coeff * (a_L.*tau_L + b_L.*pi_L));
-
+asdasd
     I1 = abs(S1).^2;
     I2 = abs(S2).^2;
     I1 = ((lambda/m)^2 / (8*pi^2)) * I1;
