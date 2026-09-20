@@ -1,15 +1,36 @@
-function [mie_tot, D, N_dist, numError] = integral_fun(data, opts)
+function [I, N_distr, numError] = integral_fun(data, theta)
 
-D = opts.D;
-N1 = lognpdf(D, log(opts.Dmu), opts.Dsigma);
-%N2 = (1-w) * lognpdf(options.D, options.Dmu*options.muW, options.Dsigma * options.sigmaW);
-N_dist = N1; %+ N2;
-size(N_dist);
-if size(N_dist,2) < 150
-    disp('Check D datapoint amount!')
+Dmu    = theta(1);      % Median radius [um]
+Dsigma = theta(2);      % Lognormal width
+I0     = theta(3);      % Intensity/concentration scaling
+
+% Radius [um]
+r = data.r(:);
+
+% Lognormal particle size distribution
+N_distr = lognpdf(r, log(Dmu), Dsigma);
+
+% Normalize distribution
+numIntegral = trapz(r, N_distr);
+
+if ~isfinite(numIntegral) || numIntegral <= 0
+    I = NaN(size(data.mie,1),1);
+    numError = NaN;
+    return
 end
-numError = trapz(D, N_dist, 2);
-dD = D(2)-D(1);
-mie_tot = dD * (data.mie * N_dist.');
-%mie_tot = normalize(mie_tot,1,"range");
+
+N_distr = N_distr ./ numIntegral;
+
+% Numerical normalization error
+numError = abs(trapz(r,N_distr) - 1);
+
+% Mie extinction cross section
+% data.r is radius, not diameter
+C_ext = data.mie .* (pi*r.^2)';
+
+% Integrate over particle radius
+I_mie = C_ext .* N_distr';
+
+I = I0 .* trapz(r,I_mie,2);
+
 end
