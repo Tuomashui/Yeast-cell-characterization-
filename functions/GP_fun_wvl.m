@@ -6,9 +6,9 @@ function [gpdata, matern_covs] = GP_fun_wvl(data)
     wvl = (1:wvlsize)';
     wvl_star = linspace(0, wvlsize, wvlsize)';  % sama aikaväli (interpolointi)
     
-    sigma2 = 0.2^2;
-    ell = 2;
-    sigma_noise2 = 0.2;
+    sigma2 = 0.1^2;
+    ell = 10;
+    sigma_noise2 = 0.1;
     % Tallennetaan GP-ennusteet
     mu_matern_all = zeros(timeSize, wvlsize);
     

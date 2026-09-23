@@ -1,31 +1,45 @@
-function I_mie = miefun(lambda,r)
+function [Q_sca, Q_ext, interference] = miefun(lambda,D)
     % INIT INFROMATION
     m_water = 1.331;
-    m_yeast = 1.42;
+    m_yeast = 1.40;
+    angle = linspace(pi/2, pi, 350);
+    r = D/2;
+    lambda = lambda / m_water;
 
     %%%%%%%%%%%%%%%%%%%
-    lambda = lambda / m_water;
+   
     m = m_yeast / m_water;
+    k = 2*pi / lambda;
     x = (2*pi*r) / lambda;          % r x 1
     Lmax_vec = ceil(x + 4*(x.^(1/3) + 2));
     Lmax = max(Lmax_vec);
     L = 1:Lmax;                            % 1 x L
-    %[pi_L, tau_L] = pi_tau_fun(Lmax, angle);
+    [pi_L, tau_L] = pi_tau_fun(Lmax, angle);
     
     a_L = a_L_fun(L, x, m);            % r x L
     b_L = b_L_fun(L, x, m);            % r x L
+
     mask = L <= Lmax_vec;                  % r x L
     a_L(~mask) = 0;
     b_L(~mask) = 0;
-    %size(sum((2*L + 1) * real(a_L + b_L)', 1)')
+    %size(a_L)
+    %size(b_L)
+    %size(L)
+    %size(pi_L)
+    %size(tau_L)
+    %size((a_L*pi_L + b_L*tau_L))
 
-    %coeff = (2*L + 1) ./ (L .* (L + 1));   % 1 x L
-    %S1 = coeff * (a_L*pi_L + b_L*tau_L);
-    %S2 = coeff * (b_L*pi_L + a_L*tau_L);
-    I_mie = (2./x.^2) * sum((2*L + 1) * real(a_L + b_L)', 1); % Van de hulst 9.32
-    %I1 = abs(S1).^2;
-    %I2 = abs(S2).^2;
-    %I_sca = (I1 + I2) * lambda^2/(4*pi^2);
+    coeff = (2*L + 1) ./ (L .* (L + 1));   % 1 x L
+    S1 = sum(coeff' * (a_L*pi_L + b_L*tau_L));
+    S2 = sum(coeff' * (b_L*pi_L + a_L*tau_L));
+
+    Q_ext = (2./x.^2) * sum((2*L + 1) * real(a_L + b_L)', 1); % Van de hulst 9.32
+    I1 = abs(S1).^2;
+    I2 = abs(S2).^2;
+    interference = I1 + I2; % |S1|^2 + |S2|^2
+    Q_sca = trapz(angle, (I1 + I2) / (2*(k^2)) .* 2*pi.*sin(angle)); % If natural light of intensity 10 (watt/m2) is incident
+                        % on the sphere, the seattered light in any direction has partial linear
+                        % polarization. Its intensity (watt/m2) is
     %I_mie = I_sca / 2;                      % Van de Hulst 9.4
 
 end

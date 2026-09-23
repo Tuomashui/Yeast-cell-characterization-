@@ -7,20 +7,15 @@ includeFolders1 = genpath('functions'); % kaikki alikansiot
 addpath( includeFolders1 );
 heinaturbo = load("DATA\heinakuu25Turbot.mat");
 paleale = load("DATA\2026\laimennusPaleale.mat");
-mie = load("DATA\2026\MieScatter.mat");
-Q_ext = mie.Q_ext_r20_128wvl;
-%A = heinaturbo.heinaturboABS(1:100:end,:);
-palealedata = paleale.laimennusPALEALE_Absorbance__0__19_04_21_727;
-lambdastep = 1;
-lambda_vec = linspace(0.956, 1.702, 128)';  %mikrometri
-lambda = lambda_vec(1:lambdastep:end,:);    %mikrometri
+mie = load("DATA\2026\Q_sca.mat");
+Q_sca = mie.Q_sca(:,1:250);
+D = linspace(0.1, 5, size(Q_sca,2));
+A = heinaturbo.heinaturboABS(1:10:end,:);
+%palealedata = paleale.laimennusPALEALE_Absorbance__0__19_04_21_727;
+lambda = linspace(0.956, 1.702, 128)';  %mikrometri
 
-A = normalize(palealedata,1,"range");
-A = A(1:5:end,:);
-A = GP_fun_t(A);
-A = GP_fun_wvl(A);
-%A = A - min(A);
-A = A(1:10:end,:);
+A = A - min(A(:));
+A = A(1:60:end,:);
 
 %%
 
@@ -35,16 +30,16 @@ ALL_mu = zeros(tn,1);
 ALL_sigma = zeros(tn,1);
 ALL_I = zeros(tn,wvln);
 ALL_I0 = zeros(tn, 1);
-ALL_N = zeros(tn,600);
+ALL_b = zeros(tn, 1);
+ALL_N = zeros(tn,size(Q_sca,2));
 ALL_numerror = zeros(tn, 1);
 for j = 1:length(data.xdata)
     model = struct();
     data.xdata = (1:1)'; % Rivivektori
     data.ydata = A(j,:);
-    data.lambdastep = 1;
     data.ydata = [lambda, data.ydata'];
-    data.mie = Q_ext;
-    data.r = linspace(0.1, 20, 600);
+    data.mie = Q_sca;
+    data.D = D;
     %data.mie = normalize(data.mie,1,"zscore");
     % MODEL
     %    model.ssfun    -2*log(likelihood) function
@@ -71,14 +66,16 @@ for j = 1:length(data.xdata)
 
     params = {
         {'mu',   1,  0.1,  15};
-        {'sigma', 0.1,  0, 0.5};
-        {'Ntotal', 0.5,  0.1, 1};
+        {'sigma', 0.1,  0.1, 1};
+        {'I0', 0.5,  0.01, 1};
+        {'b', 1,  0, 2};
     };
     
     options.qcov = diag([
         0.05^2;     % mu
         0.05^2;     % sigma
         0.05^2;     % I0
+        0.05^2;     % b
     ]);
     
     % OPTIONS
@@ -97,16 +94,17 @@ for j = 1:length(data.xdata)
     [Intensity, N, numerror] = integral_fun(data, meanC);
     model = Intensity;
     ALL_N(j,:) = N;
-    ALL_mu(j,:) = meanC(1);
+    ALL_mu(j,:) = exp(meanC(1));
     ALL_sigma(j,:) = meanC(2);
     ALL_I0(j,:) = meanC(3);
+    ALL_b(j,:) = meanC(4);
     ALL_I(j,:) = model;
     ALL_numerror(j,:) = numerror;
 end
 %%
 close all; clc;
 figure; hold on; grid on;
-plot(ALL_mu); plot(ALL_sigma); plot(ALL_numerror);
-legend('\mu', '\sigma', 'Integral numerical error');
-figure; mesh(data.r, 1:tn, ALL_N); xlabel('Cell diameter'); ylabel('Time');
-figure; mesh(lambda_vec, 1:tn, ALL_I); hold on; mesh(lambda_vec, 1:tn,A); legend('Mie-scattering', 'Data')
+plot(ALL_mu); plot(ALL_sigma); plot(ALL_numerror); plot(ALL_I0, '--'); plot(ALL_b, '--o');
+legend('\mu', '\sigma', 'Integral numerical error','I_0', 'baseline');
+figure; mesh(data.D, 1:tn, ALL_N); xlabel('Cell diameter'); ylabel('Time');
+figure; mesh(lambda, 1:tn, ALL_I); hold on; mesh(lambda, 1:tn,A); legend('Mie-scattering', 'Data')
