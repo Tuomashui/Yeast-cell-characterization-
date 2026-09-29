@@ -11,9 +11,9 @@ A = heinaturbo.heinaturboABS(1:100:end,:);
 %A = A + abs(min(A(:)));
 
 
-lambda = linspace(0.956, 1.702, 128)'; %mikrometri
+lambda = linspace(0.956, 1.696, 128)'; %mikrometri
 wvl = length(lambda);
-Diameter = linspace(0.001, 5, 300);
+Diameter = linspace(1, 500, 500);
 D = length(Diameter);
 
 Q_ext = zeros(wvl,D);
@@ -22,7 +22,6 @@ Q_sca = zeros(wvl,D);
 parfor k = 1:wvl*D
 
     [i,j] = ind2sub([wvl,D],k);
-
     [Q_sca_vec(k), Q_ext_vec(k)] = miefun(lambda(i),Diameter(j));
 
 end

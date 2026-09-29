@@ -7,7 +7,7 @@ function gpdata = GP_fun(data)
     t_star = linspace(1, time, time)';  % sama aikaväli (interpolointi)
     
     sigma2 = 0.01^2;
-    ell = 0.001;
+    ell = 20;
     sigma_noise2 = 0.01^2;
     % Tallennetaan GP-ennusteet
     mu_exp_all = zeros(wvl, time);

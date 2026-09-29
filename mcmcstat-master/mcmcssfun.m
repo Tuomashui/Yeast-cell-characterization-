@@ -25,12 +25,13 @@ for ibatch = 1:nbatch
   if size(ydata,2) == size(ymodel,2)+1
     ydata = ydata(:,2:end); % remove 1st "time" columns
   end
-  
+  disp(size(datai.ydata))
+  disp(size(ymodel))
   if isfield(datai,'weights')    
     ydata(~datai.weights) = 0;
     ss = ss + sum(datai.weights.*(ydata-ymodel).^2);
   else
-    ss = ss + sum((ydata-ymodel).^2);
+    ss = ss + sum((ydata-ymodel).^2)
   end
     
 end

@@ -1,30 +1,23 @@
-function [I, N_distr, numError] = integral_fun(data, theta)
+function [I, N, numError] = integral_fun(data, theta)
 
-Dmu    = theta(1);      % Median radius [um]
-Dsigma = theta(2);      % Lognormal width
-I0     = theta(3);      % Intensity/concentration scaling
-b      = theta(4);
+mu1    = theta(1);      % Median radius [um]
+mu2 = theta(2);      % Lognormal width
+I0 = theta(3);      % Lognormal width
+C = theta(4);
+s1 = theta(5);
+s2 = theta(6);
 D = data.D;
 
 % Lognormal particle size distribution
-N_distr = lognpdf(D, Dmu, Dsigma);
+N1 = C*lognpdf(D, log(mu1) + s1^2, s1);
+N2 = (1-C)*lognpdf(D, log(mu2) + s2^2, s2);
 
-% Normalize distribution
-numIntegral = trapz(D, N_distr);
-
-if ~isfinite(numIntegral) || numIntegral <= 0
-    I = NaN(size(data.mie,1),1);
-    numError = NaN;
-    return
-end
-
-%N_distr = N_distr ./ numIntegral;
-
-% Numerical normalization error
-numError = abs(trapz(D,N_distr));
+N = N1 + N2;
+N = N ./ max(N,[],2);
+numError = abs(trapz(D,N));
 
 % Integrate over particle radius
-I_mie = data.mie .* N_distr;
-I = I0 * trapz(D,I_mie,2) + b;
-
+I_mie = data.mie .* N;
+I = -log10(trapz(D,I_mie,2) / I0);
+%I = I ./ max(max(I));
 end
