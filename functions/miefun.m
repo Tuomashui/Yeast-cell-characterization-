@@ -1,17 +1,16 @@
 function [Q_sca, Q_ext, interference] = miefun(lambda,D)
     % INIT INFROMATION
     m_water = 1.331;
-    m_yeast = 1.40;
+    m_yeast = 1.41;
 
     % integrate from ~0, with points concentrated near forward scatter:
     angle_max = asin(0.22 / m_water); % or asin(0.22/n_medium) if not in air
-    angle = [0, logspace(log10(1e-4), log10(angle_max), 150)];
+    angle = linspace(0, angle_max, 200);
     r = D/2;
     lambda = lambda / m_water;
 
     %%%%%%%%%%%%%%%%%%%
     m = m_yeast / m_water;
-    k = 2*pi / lambda;
     x = (2*pi*r) / lambda;          % r x 1
     Lmax_vec = ceil(x + 4*(x.^(1/3) + 2));
     Lmax = max(Lmax_vec);
@@ -40,11 +39,10 @@ function [Q_sca, Q_ext, interference] = miefun(lambda,D)
     I1 = abs(S1).^2;
     I2 = abs(S2).^2;
     interference = I1 + I2; % |S1|^2 + |S2|^2
-    Q_sca = (1./x.^2) .* trapz(angle, (I1 + I2) .* sin(angle), 2);% If natural light of intensity 10 (watt/m2) is incident
+    Q_sca = ((1./x.^2) .* trapz(angle, (I1 + I2) .* sin(angle), 2));% If natural light of intensity 10 (watt/m2) is incident
                                                                     % on the sphere, the seattered light in any direction has partial linear
                                                                     % polarization. Its intensity (watt/m2) is
-    %I_mie = I_sca / 2;                      % Van de Hulst 9.4
-
+    %I_mie = I_sca / 2;                                             % Van de Hulst 9.4
 end
 
 %*************************************%

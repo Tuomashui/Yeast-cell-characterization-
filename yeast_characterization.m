@@ -13,24 +13,21 @@ A = heinaturbo.heinaturboABS(1:100:end,:);
 
 lambda = linspace(0.956, 1.696, 128)'; %mikrometri
 wvl = length(lambda);
-Diameter = linspace(1, 500, 500);
+Diameter = linspace(1, 200, 200);
 D = length(Diameter);
 
 Q_ext = zeros(wvl,D);
 Q_sca = zeros(wvl,D);
 
 parfor k = 1:wvl*D
-
     [i,j] = ind2sub([wvl,D],k);
     [Q_sca_vec(k), Q_ext_vec(k)] = miefun(lambda(i),Diameter(j));
-
 end
 
 Q_sca = reshape(Q_sca_vec,[wvl,D]);
 Q_ext = reshape(Q_ext_vec,[wvl,D]);
 
 %%
-
 close all; clearvars; clc;
 Diameter = linspace(10, 15, 10);
 D = length(Diameter);

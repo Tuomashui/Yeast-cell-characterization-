@@ -8,22 +8,20 @@ addpath( includeFolders1 );
 %heinaturbo = load("DATA\heinakuu25Turbot.mat");
 %paleale = load("DATA\2026\laimennusPaleale.mat");
 maito = load("DATA\2026\maitolaimennus");
-Q_sca = load("DATA\2026\Q_sca500.mat");
+Q_scaF = load("DATA\2026\Q_sca200_0_plus_maxangle.mat");
+Q_scaB = load("DATA\2026\Q_sca200_pi_miinus_maxangle.mat");
 
-%maitolaimenee = maito.maitolaimennus(1:5:304,:);
-vesisamenee = maito.maitolaimennus(325:100:end,:);
-Q_sca = Q_sca.Q_sca(:,:);
-D = linspace(1, 200, size(Q_sca,2));
-A = vesisamenee;
-A = A - min(min(A));
+maitolaimenee = maito.maitolaimennus(1:50:304,:);
+%vesisamenee = maito.maitolaimennus(325:10:end,:);
+Q_scaF = Q_scaF.Q_sca(:,:);
+Q_scaB = Q_scaB.Q_sca(:,:);
+D = linspace(1, 200, size(Q_scaB,2));
+A = maitolaimenee;
+A = A;
 %palealedata = paleale.laimennusPALEALE_Absorbance__0__19_04_21_727;
-lambda = linspace(0.956, 1.696, 128)';  %mikrometri
+lambda = linspace(0.956, 1.696, 128);  %mikrometri
 
 %%
-
-opts = struct();
-options = struct();
-data = struct();
 data.xdata = (1:size(A,1))'; % Rivivektori
 tn = length(data.xdata);
 wvln = length(lambda);
@@ -35,15 +33,15 @@ ALL_C = zeros(tn,1);
 ALL_sigma1 = zeros(tn,1);
 ALL_sigma2 = zeros(tn,1);
 ALL_I = zeros(tn,wvln);
-ALL_N = zeros(tn,size(Q_sca,2));
+ALL_N = zeros(tn,size(Q_scaB,2));
 ALL_numerror = zeros(tn, 1);
 
 for j = 1:length(data.xdata)
-    model = struct();    
-    data = struct();
     data.xdata = 1;
-    data.ydata = [lambda, A(j,:)'];
-    data.mie   = Q_sca;
+    data.ydata = [lambda', A(j,:)'];
+    sum(data.ydata(:,2))
+    data.mieF   = Q_scaF;
+    data.mieB   = Q_scaB;
     data.D     = D;
     %data.mie = normalize(data.mie,1,"zscore");
     % MODEL
@@ -70,23 +68,16 @@ for j = 1:length(data.xdata)
     %theta(2) = sigma    % varianssi
 
     params = {
-        {'mu1',   1, 0, 500};
-        {'mu2', 1, 0, 500};
-        {'I0', 1, 0, 1000};
-        {'C', 0.5, 0, 1};
-        {'sigma1',   0.2, 0, 1};
-        {'sigma2',   0.2, 0, 1};
+        {'mu1',   100, 1, 200};
+        {'I0', 1, 0, 100};
+        {'sigma1',   0.2, 0.01, 1};
     };
     
     options.qcov = diag([
-        0.08^2;     % mu1
-        0.08^2;     % mu2
-        0.05^2;     % I0
-        0.05^2;     % C
+        50^2;     % mu1
+        0.1^2;     % I0
         0.01^2;     % sigma1
-        0.01^2;     % sigma2
     ]);
-    
     % OPTIONS
     options.updatesigma = 0;
     options.nsimu      = 15000;
@@ -103,11 +94,8 @@ for j = 1:length(data.xdata)
     [Intensity, N, numerror] = integral_fun(data, meanC);
     ALL_N(j,:) = N;
     ALL_mu1(j,:) = meanC(1);
-    ALL_mu2(j,:) = meanC(2);
-    ALL_I0(j,:) = meanC(3);
-    ALL_C(j,:) = meanC(4);
-    ALL_sigma1(j,:) = meanC(5);
-    ALL_sigma2(j,:) = meanC(6);
+    ALL_I0(j,:) = meanC(2);
+    ALL_sigma1(j,:) = meanC(3);
     ALL_I(j,:) = Intensity;
     ALL_numerror(j,:) = numerror;
 end
@@ -115,6 +103,13 @@ end
 close all;
 figure; hold on; grid on;
 plot(ALL_mu1); plot(ALL_mu2); plot(ALL_numerror); plot(ALL_C)
-legend('\mu', '\sigma', 'Integral numerical error', 'concentration');
-figure; mesh(data.D, 1:tn, ALL_N); xlabel('Cell diameter'); ylabel('Time');
+legend('\mu', '\sigma', 'Integral numerical error');
+figure; mesh(data.D ./ 2, 1:tn, ALL_N); xlabel('Cell diameter'); ylabel('Time');
 figure; mesh(lambda, 1:tn, ALL_I); hold on; mesh(lambda, 1:tn, A); legend('Mie-scattering', 'Data')
+figure;
+subplot(1,3,1)
+plot(chain(:,1)); title('\mu')
+subplot(1,3,2)
+plot(chain(:,2)); title('I_0')
+subplot(1,3,3)
+plot(chain(:,3)); title('\sigma')

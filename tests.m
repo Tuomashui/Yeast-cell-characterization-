@@ -2,14 +2,14 @@ clc;
 close all;
 clearvars;
 
-Q_sca = load("DATA\2026\Q_sca500.mat");
+Q_sca = load("DATA\2026\Q_sca200_0_plus_maxangle.mat");
 
-maxD = 500;
+maxD = 200;
 numD = maxD;
-Q_sca = Q_sca.Q_sca(:, 1:numD);
+Q_sca = Q_sca.Q_sca(:, 1:numD) / maxD;
 D = linspace(1,maxD,numD);
 wvl = linspace(0.956, 1.696, 128);
-sigma = 0.2;
+sigma = 0.5;
 
 I = zeros(numD,128);
 N_all = zeros(100, numD);
@@ -22,7 +22,7 @@ for i = 1:numD
     I(i,:) = trapz(D, mie,2);
 end
 
-mesh(wvl,D(1,1:10), I(1:10,:)); title('cell scattering 1-200\mum'); xlabel('Wavelengths \mum'); ylabel('Diameter \mum');
+mesh(wvl,D, I(:,:)); title('cell scattering 1-200\mum'); xlabel('Wavelengths \mum'); ylabel('Diameter \mum');
 figure
 mesh(D, D, N_all); title('Cell distribution 1-200\mum'); xlabel('Diameter \mu'); ylabel('kai t vähän niiku')
 % SUCCESS
