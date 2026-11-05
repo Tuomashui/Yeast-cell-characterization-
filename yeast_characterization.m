@@ -13,27 +13,27 @@ A = heinaturbo.heinaturboABS(1:100:end,:);
 
 lambda = linspace(0.956, 1.696, 128)'; %mikrometri
 wvl = length(lambda);
-Diameter = linspace(1, 200, 200);
-D = length(Diameter);
+radius = linspace(1, 50, 100);
+r = length(radius);
 
-Q_ext = zeros(wvl,D);
-Q_sca = zeros(wvl,D);
+Q_ext = zeros(wvl,r);
+Q_sca = zeros(wvl,r);
 
-parfor k = 1:wvl*D
-    [i,j] = ind2sub([wvl,D],k);
-    [Q_sca_vec(k), Q_ext_vec(k)] = miefun(lambda(i),Diameter(j));
+parfor k = 1:wvl*r
+    [i,j] = ind2sub([wvl,r],k);
+    [Q_sca_vec(k), Q_ext_vec(k)] = miefun(lambda(i),radius(j));
 end
 
-Q_sca = reshape(Q_sca_vec,[wvl,D]);
-Q_ext = reshape(Q_ext_vec,[wvl,D]);
+Q_sca = reshape(Q_sca_vec,[wvl,r]);
+Q_ext = reshape(Q_ext_vec,[wvl,r]);
 
 %%
 close all; clearvars; clc;
-Diameter = linspace(10, 15, 10);
-D = length(Diameter);
-interference = zeros(D, 350);
-for i = 1:D
-    [scatter, ext, interference_var] = miefun(0.4, Diameter(i));
+radius = linspace(10, 15, 10);
+r = length(radius);
+interference = zeros(r, 350);
+for i = 1:r
+    [scatter, ext, interference_var] = miefun(0.4, radius(i));
     interference(i,:) = interference_var;
 end
 imagesc(interference)

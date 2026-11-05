@@ -29,6 +29,5 @@ function ss = ssfun_matern(theta, data)
     C = K + 0.01*eye(length(y));
     L = chol(C,'lower');
     alpha = L'\(L\residual);
-    ss = 0.5*residual'*alpha + sum(log(diag(L))) ...
-       + 0.5*length(y)*log(2*pi);
+    ss = 0.5*residual' * alpha + sum(log(diag(L))) + 0.5*length(y)*log(2*pi);
 end
