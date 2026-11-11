@@ -21,12 +21,81 @@ miegrid800 = temp.mie;
 
 
 assert(isfield(heinaturbo, 'heinaturboABS'), 'Variable heinaturboABS not found.');
-A = heinaturbo.heinaturboABS(1000:100:8000, :);
+A = heinaturbo.heinaturboABS(1:10001, :);
 %A = normalize(A,1,"range");
-A = A;
+A = A([1:17, 19:end],:);
 % A = A(500,:);
 lambda  = linspace(0.956, 1.702, 128); % [um]
 
+t = [0 950 3500 8000];
+rows = t + 1;
+labels = {'t_0', 't_{950}', 't_{3500}', 't_{8000}'};
+
+w = 7.5;      % PDF width in cm
+h = 5.0;      % PDF height in cm
+fontSize = 9; % Axis and legend text in points
+
+if ~isfolder('figs')
+    mkdir('figs');
+end
+
+%% Absorbance over time
+f = figure('Units', 'centimeters', 'Position', [2 2 w h], ...
+    'Color', 'white');
+ax = axes(f);
+
+y = A(:,1);
+plot(ax, 0:numel(y)-1, y, 'LineWidth', 1);
+hold(ax, 'on');
+
+markers = gobjects(size(t));
+for k = 1:numel(t)
+    markers(k) = plot(ax, t(k), y(rows(k)), 'o', ...
+        'MarkerSize', 4, 'MarkerFaceColor', 'auto', 'LineWidth', 0.5);
+end
+
+grid(ax, 'on');
+xlabel(ax, 'Time (t)');
+ylabel(ax, 'Absorbance');
+lgd = legend(ax, markers, labels, 'Location', 'best');
+hold(ax, 'off');
+padDataLimits(ax, 0:numel(y)-1, y);
+exportReportPlot(f, ax, lgd, 'figs/one_wvl_time.pdf', w, h, fontSize);
+
+% Spectra at the same four time points
+f = figure('Units', 'centimeters', 'Position', [2 2 w h], ...
+    'Color', 'white');
+ax = axes(f);
+
+curves = plot(ax, lambda(:), A(rows,:).', 'LineWidth', 1);
+grid(ax, 'on');
+xlabel(ax, 'Wavelength (\mum)');
+ylabel(ax, 'Absorbance');
+lgd = legend(ax, curves, labels, 'Location', 'best');
+padDataLimits(ax, lambda, A(rows,:));
+exportReportPlot(f, ax, lgd, 'figs/rawAbsorbance.pdf', w, h, fontSize);
+%% Mie extinction and scattering
+qExt  = miegrid800.Q_ext(end, :);
+qScaF = miegrid800.Q_scaF(end, :);
+x = miegrid800.radius;  % Same sample indices as plot(qExt)
+
+f = figure('Units', 'centimeters', 'Position', [2 2 w h], ...
+    'Color', 'white');
+ax = axes(f);
+
+pExt = plot(ax, x, qExt, 'LineWidth', 1);
+hold(ax, 'on');
+pSca = plot(ax, x, qScaF, 'LineWidth', 1);
+hold(ax, 'off');
+
+grid(ax, 'on');
+xlabel(ax, 'Sample index');
+ylabel(ax, 'Efficiency factor Q');
+lgd = legend(ax, [pExt pSca], {'Q_{ext}', 'Q_{scaF}'}, ...
+    'Location', 'best');
+
+padDataLimits(ax, x, [qExt; qScaF]);
+exportReportPlot(f, ax, lgd, 'figs/miegrid800.pdf', w, h, fontSize);
 %% Preallocate
 tn  = size(A, 1);
 wvln = numel(lambda);
@@ -80,11 +149,11 @@ for j = 1:tn
     params = {
         {'mu',  3, 1, 25};
         {'sigma', 0.05, 0.001, 1};
-        {'I0', 0.072079, 0, 1};
-        {'Baseline', -3.7608, -10, 10};
+        {'I0', 0.1, 0, 1};
+        {'Baseline', 0, -3, 10};
         {'covNoise', log(0.5), log(1e-6), log(1)};
     };
-    options.qcov = [0.05, 0.05, 0.05, 0.05, 0.05].^2;
+    options.qcov = [0.01, 0.01, 0.01, 0.01, 0.01].^2;
     % Run MCMC
     [results, chain] = mcmcrun(model, data, params, options);
     % Post-process chain
@@ -118,70 +187,118 @@ end
 I_rmse = rmse(A, ALL_I)
 ALL_rmse(j) = sqrt(mean((data.ydata(:,2) - Intensity(:)).^2));
 %%
-close all; clc;
-% Spectrum index. Replace with acquisition times if available.
-spectrumIndex = (2:2:size(ALL_I, 1)).';
-pcatest = (A-ALL_I)';
-pcatestnorm = normalize(pcatest,2,"zscore");
-[c, s] = pca(pcatest');
+% Row order represents acquisition order.
+nSpectra = size(ALL_I, 1);
+spectrumIndex = (2:10:nSpectra).';
+spectralRows = 1:5:nSpectra;
 
-figure('Name', 'MCMC fit summaries', 'Color', 'w');
-tiledlayout(3, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+% Use the same color for a given spectrum in every panel.
+timeColors = flipud(parula(256));
+timeLimits = [1, max(2, nSpectra)];
+colorIndex = 1 + round(255 * (0:nSpectra-1) / (timeLimits(2) - 1));
+rowColors = timeColors(colorIndex, :);
 
-nexttile
-plot(spectrumIndex, ALL_mu1(2:2:end,1), 'o-');
-title('Median particle radius');
-xlabel('Spectrum index');
-ylabel('Radius (\mum)');
-grid on
+fig = figure('Name', 'MCMC fit summaries', 'Color', 'w');
+layout = tiledlayout(fig, 3, 3, ...
+    'TileSpacing', 'compact', 'Padding', 'compact');
+colormap(fig, timeColors);
 
-nexttile
-plot(spectrumIndex, ALL_sigma1(2:2:end,1), 'o-');
-title('Lognormal width');
-xlabel('Spectrum index');
-ylabel('Log-radius standard deviation');
-grid on
+% Summary plots. The gray line connects successive points.
+values = {ALL_mu1(spectrumIndex, 1), ...
+          ALL_sigma1(spectrumIndex, 1), ...
+          ALL_I0(spectrumIndex, 1), ...
+          ALL_baseline(spectrumIndex, 1), ...
+          exp(All_covnoise(1, spectrumIndex))};
+titles = {'Median particle radius', 'Lognormal width', ...
+          'Mie contribution I_0', 'Fitted baseline', 'Residual noise'};
+yLabels = {'Radius (\mum)', 'Log-radius standard deviation', ...
+           'I_0', 'Absorbance offset', 'Standard deviation (absorbance)'};
 
-nexttile
-plot(spectrumIndex, ALL_I0(2:2:end,1), 'o-');
-title('Mie contribution I_0');
-xlabel('Spectrum index');
-ylabel('I_0');
-grid on
+for k = 1:numel(values)
+    ax = nexttile(layout);
+    plot(ax, spectrumIndex, values{k}(:), '-', 'Color', [0.8 0.8 0.8]);
+    hold(ax, 'on');
+    scatter(ax, spectrumIndex, values{k}(:), 30, spectrumIndex, 'filled');
+    caxis(ax, timeLimits);
+    title(ax, titles{k});
+    xlabel(ax, 'Spectrum index');
+    ylabel(ax, yLabels{k});
+    grid(ax, 'on');
+end
 
-nexttile
-plot(spectrumIndex, ALL_baseline(2:2:end,1), 'o-');
-title('Fitted baseline');
-xlabel('Spectrum index');
-ylabel('Absorbance offset');
-grid on
+ax = nexttile(layout);
+hold(ax, 'on');
+radiusColumns = 1:min(200, numel(data.radius));
+for j = 1:nSpectra
+    plot(ax, data.radius(radiusColumns), ALL_N(j, radiusColumns), ...
+        'Color', rowColors(j, :));
+end
+title(ax, 'Inferred particle radius distributions');
+xlabel(ax, 'Particle radius (\mum)');
+ylabel(ax, 'Number-weighted probability density (\mum^{-1})');
+grid(ax, 'on');
 
-nexttile
-% thetaHat(5) stores log(noise standard deviation).
-plot(spectrumIndex, exp(All_covnoise(1,2:2:end)), 'o-');
-title('Residual noise');
-xlabel('Spectrum index');
-ylabel('Standard deviation (absorbance)');
-grid on
+ax = nexttile(layout);
+hold(ax, 'on');
+for j = spectralRows
+    plot(ax, lambda(:), A(j, :).', '-', 'Color', rowColors(j, :));
+    plot(ax, lambda(:), ALL_I(j, :).', '--', 'Color', rowColors(j, :));
+end
+title(ax, 'Measured (solid) and fitted (dashed)');
+xlabel(ax, 'Wavelength (\mum)');
+ylabel(ax, 'Absorbance');
+grid(ax, 'on');
 
-nexttile
-plot(data.radius(:), ALL_N.');
-title('Inferred particle radius distributions');
-xlabel('Particle radius (\mum)');
-ylabel('Number-weighted probability density (\mum^{-1})');
-grid on
+ax = nexttile(layout);
+hold(ax, 'on');
+for j = spectralRows
+    plot(ax, lambda(:), (A(j, :) - ALL_I(j, :)).', ...
+        'Color', rowColors(j, :));
+end
+yline(ax, 0, ':', 'Color', [0.5 0.5 0.5]);
+title(ax, 'Residual spectra (A - I)');
+xlabel(ax, 'Wavelength (\mum)');
+ylabel(ax, 'Absorbance residual');
+grid(ax, 'on');
 
-nexttile
-plot(lambda(:), ALL_I(1:5:end,:).'); hold on; plot(lambda(:), A(1:5:end,:).');
-title('Fitted NIR spectra');
-xlabel('Wavelength (\mum)');
-ylabel('Predicted absorbance');
-grid on
+% One shared colorbar gives the acquisition order for all panels.
+caxis(ax, timeLimits);
+cb = colorbar(ax);
+cb.Layout.Tile = 'east';
+cb.Label.String = 'Spectrum index (early to late)';
 
-nexttile
-plot(lambda(:), A(1:5:end,:).' - ALL_I(1:5:end,:).');
-title('A - I');
-xlabel('Wavelength (\mum)');
-ylabel('Chemical compounds absorbance');
-grid on
 
+
+%%
+% Keep this helper at the end of the script
+function exportReportPlot(f, ax, lgd, filename, w, h, fontSize)
+set(ax,  'FontUnits', 'points', 'FontSize', fontSize);
+set(lgd, 'FontUnits', 'points', 'FontSize', fontSize);
+
+f.PaperUnits = 'centimeters';
+f.PaperSize = [w h];
+f.PaperPositionMode = 'manual';
+f.PaperPosition = [0 0 w h];
+
+drawnow;
+print(f, filename, '-dpdf');
+end
+
+
+function padDataLimits(ax, x, y)
+xlim(ax, paddedLimits(x, 0.02));
+ylim(ax, paddedLimits(y, 0.05));
+end
+
+function limits = paddedLimits(values, fraction)
+values = values(isfinite(values));
+lo = min(values(:));
+hi = max(values(:));
+padding = fraction * (hi - lo);
+
+if padding == 0
+    padding = fraction * max(abs(lo), 1);
+end
+
+limits = [lo - padding, hi + padding];
+end
