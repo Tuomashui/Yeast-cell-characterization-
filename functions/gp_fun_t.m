@@ -23,7 +23,7 @@ function [gpdata, matern_covs, t_star] = gp_fun_t(data, t, nPred)
     x_star = (t_star - t(1)) / timeSpan;
 
     sigma2 = 1^2;       % GP signal variance
-    ell = 0.01;           % Trial length scale: 25% of the observed time span
+    ell = 0.1;           % Trial length scale: 25% of the observed time span
     sigma_noise2 = 0.1;   % Observation noise variance, in data units squared
 
     % Matern 3/2 covariance

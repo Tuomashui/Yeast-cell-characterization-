@@ -7,10 +7,9 @@ addpath(genpath('functions'));
 % Settings
 cfg.errTol      = 0.1;        % max allowed numerical integration error
 cfg.rowStep     = 100;         % use every n-th row of the data
-cfg.nsimu       = 20000;
+cfg.nsimu       = 25000;
 cfg.burnin      = 3500;
 cfg.thin        = 10;
-
 
 %rng(cfg.seed);
 % Load data with checks
@@ -24,8 +23,40 @@ assert(isfield(heinaturbo, 'heinaturboABS'), 'Variable heinaturboABS not found.'
 A = heinaturbo.heinaturboABS(1:10001, :);
 %A = normalize(A,1,"range");
 A = A(1:250:10000,:);
-% A = A(500,:);
+%A = A + abs(min(min(A)));
 lambda  = linspace(0.956, 1.702, 128); % [um]
+
+%% Synthetic recovery experiment
+rng(42);
+
+tn = 6;
+t = (1:tn).';
+
+% Match integral_fun and the MCMC params exactly:
+% [mu, sigma, I0, baseline, logSigmaN]
+thetaTrue = [
+    linspace(2, 4, tn).', ...
+    repmat(0.15, tn, 1), ...
+    repmat(0.10, tn, 1), ...
+    repmat(0.10, tn, 1), ...
+    repmat(log(0.01), tn, 1)
+];
+
+Aclean = zeros(tn, size(miegrid800.Q_ext, 1));
+A = zeros(size(Aclean));
+
+for j = 1:tn
+    [I, ~, numerror] = integral_fun(miegrid800, thetaTrue(j,:));
+
+    if any(~isfinite(I(:))) || ~isfinite(numerror) || numerror > 0.05
+        error('Invalid synthetic spectrum %d. PDF error = %.3g', ...
+            j, numerror);
+    end
+
+    Aclean(j,:) = I(:).';
+    A(j,:) = Aclean(j,:) ...
+        + exp(thetaTrue(j,5)) * randn(1, size(Aclean,2));
+end
 %% Preallocate
 tn  = size(A, 1);
 wvln = numel(lambda);
@@ -74,10 +105,10 @@ for j = 1:tn
         {'mu',  3, 1, 25};
         {'sigma', 0.05, 0.001, 1};
         {'I0', 0.1, 0, 1};
-        {'Baseline', 0, -3, 10};
+        {'Baseline', 0, 0, 3};
         {'covNoise', log(0.5), log(1e-6), log(1)};
     };
-    options.qcov = [0.01, 0.01, 0.01, 0.01, 0.01].^2;
+    options.qcov = [0.005, 0.005, 0.005, 0.005, 0.005].^2;
     % Run MCMC
     [results, chain] = mcmcrun(model, data, params, options);
     % Post-process chain
@@ -131,8 +162,7 @@ colorIndex = 1 + round(255 * (t - t(1)) / (t(end) - t(1)));
 rowColors = timeColors(colorIndex, :);
 
 fig = figure('Name', 'MCMC fit summaries', 'Color', 'w');
-layout = tiledlayout(fig, 3, 3, ...
-    'TileSpacing', 'compact', 'Padding', 'compact');
+layout = tiledlayout(fig, 3, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
 colormap(fig, timeColors);
 
 % Display order: radius, width, I0, baseline, noise SD.
@@ -147,17 +177,15 @@ for k = 1:numel(plotColumns)
     observed = paramObs(:, col);
     interpolated = gp_params(:, col);
 
-    if col == 4
+    if col == 5
         observed = exp(observed);
         interpolated = exp(interpolated);
     end
 
     ax = nexttile(layout);
-    plot(ax, tFine, interpolated, '-', 'Color', [0.35 0.35 0.35], ...
-        'LineWidth', 1.4, 'DisplayName', 'GP trend');
+    plot(ax, tFine, interpolated, '-', 'Color', [0.35 0.35 0.35], 'LineWidth', 1.4, 'DisplayName', 'GP trend');
     hold(ax, 'on');
-    scatter(ax, t, observed, 36, t, 'filled', ...
-        'DisplayName', 'MCMC estimates');
+    scatter(ax, t, observed, 36, t, 'filled', 'DisplayName', 'MCMC estimates');
 
     clim(ax, timeLimits);
     xlim(ax, timeLimits);
@@ -197,8 +225,7 @@ grid(ax, 'on');
 ax = nexttile(layout);
 hold(ax, 'on');
 for j = spectralRows
-    plot(ax, lambda(:), (A(j, :) - ALL_I(j, :)).', ...
-        'Color', rowColors(j, :));
+    plot(ax, lambda(:), (A(j, :) - ALL_I(j, :)).', 'Color', rowColors(j, :));
 end
 yline(ax, 0, ':', 'Color', [0.5 0.5 0.5]);
 title(ax, 'Residual spectra (A - I)');
@@ -212,7 +239,159 @@ cb = colorbar(ax);
 cb.Layout.Tile = 'east';
 cb.Label.String = 'Spectrum index (early to late)';
 
+%% Compare recovered parameters with the truth
+% Synthetic recovery plots
+% Parameter order: [mu, sigma, I0, baseline, logSigmaN]
 
+t = (1:size(A, 1)).';
+paramObs = All_params(1:5, :).';
+nSpectra = numel(t);
+
+names = {'Median particle radius', 'Lognormal width', ...
+         'Mie contribution I_0', 'Baseline', 'Noise standard deviation'};
+
+yLabels = {'Radius (\mum)', 'Log-radius standard deviation', ...
+           'I_0', 'Absorbance offset', 'Standard deviation (absorbance)'};
+
+% True parameters versus MCMC estimates
+f = figure('Name', 'Synthetic parameter recovery', 'Color', 'w');
+tiledlayout(f, 2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+for p = 1:5
+    truth = thetaTrue(:, p);
+    estimate = paramObs(:, p);
+
+    if p == 5
+        truth = exp(truth);
+        estimate = exp(estimate);
+    end
+
+    ax = nexttile;
+    plot(ax, t, truth, 'k-o', 'LineWidth', 1.4, ...
+        'DisplayName', 'True value');
+    hold(ax, 'on');
+    plot(ax, t, estimate, 'r--s', 'LineWidth', 1.2, ...
+        'DisplayName', 'MCMC estimate');
+
+    title(ax, names{p});
+    xlabel(ax, 'Synthetic spectrum index');
+    ylabel(ax, yLabels{p});
+    xticks(ax, t);
+    grid(ax, 'on');
+    legend(ax, 'Location', 'best');
+end
+
+ax = nexttile;
+plot(ax, t, All_params(7, :).', 'o-', 'LineWidth', 1.2);
+title(ax, 'MCMC acceptance');
+xlabel(ax, 'Synthetic spectrum index');
+ylabel(ax, 'Acceptance rate');
+xticks(ax, t);
+ylim(ax, [0 1]);
+grid(ax, 'on');
+
+% Spectra, residuals, size distributions and RMSE
+timeColors = flipud(parula(256));
+timeLimits = [1, max(2, nSpectra)];
+colorIndex = 1 + round(255 * (t - 1) / (timeLimits(2) - 1));
+rowColors = timeColors(colorIndex, :);
+
+r = data.radius(:).';
+Ntrue = zeros(nSpectra, numel(r));
+
+for j = 1:nSpectra
+    [~, Ntrue(j,:), ~] = integral_fun(data, thetaTrue(j,:));
+end
+
+f = figure('Name', 'Synthetic spectra recovery', 'Color', 'w');
+layout = tiledlayout(f, 2, 2, ...
+    'TileSpacing', 'compact', 'Padding', 'compact');
+colormap(f, timeColors);
+
+ax = nexttile(layout);
+hold(ax, 'on');
+for j = 1:nSpectra
+    plot(ax, lambda(:), A(j,:).', '.', ...
+        'Color', rowColors(j,:));
+    plot(ax, lambda(:), Aclean(j,:).', '-', ...
+        'Color', rowColors(j,:), 'LineWidth', 1.2);
+    plot(ax, lambda(:), ALL_I(j,:).', '--', ...
+        'Color', rowColors(j,:), 'LineWidth', 1.2);
+end
+
+% Legend handles describe line styles independently of time colour.
+markers = [
+    plot(ax, NaN, NaN, 'k.')
+    plot(ax, NaN, NaN, 'k-', 'LineWidth', 1.2)
+    plot(ax, NaN, NaN, 'k--', 'LineWidth', 1.2)
+];
+legend(ax, markers, {'Synthetic observations', ...
+    'Noise-free truth', 'MCMC prediction'}, 'Location', 'best');
+title(ax, 'Synthetic and fitted spectra');
+xlabel(ax, 'Wavelength (\mum)');
+ylabel(ax, 'Absorbance');
+grid(ax, 'on');
+
+ax = nexttile(layout);
+hold(ax, 'on');
+for j = 1:nSpectra
+    plot(ax, lambda(:), (A(j,:) - ALL_I(j,:)).', ...
+        'Color', rowColors(j,:), 'LineWidth', 1);
+end
+yline(ax, 0, 'k:');
+title(ax, 'Observation minus MCMC prediction');
+xlabel(ax, 'Wavelength (\mum)');
+ylabel(ax, 'Absorbance residual');
+grid(ax, 'on');
+
+ax = nexttile(layout);
+hold(ax, 'on');
+for j = 1:nSpectra
+    plot(ax, r, Ntrue(j,:), '-', ...
+        'Color', rowColors(j,:), 'LineWidth', 1.2);
+    plot(ax, r, ALL_N(j,:), '--', ...
+        'Color', rowColors(j,:), 'LineWidth', 1.2);
+end
+markers = [
+    plot(ax, NaN, NaN, 'k-', 'LineWidth', 1.2)
+    plot(ax, NaN, NaN, 'k--', 'LineWidth', 1.2)
+];
+legend(ax, markers, {'True distribution', 'Estimated distribution'}, ...
+    'Location', 'best');
+title(ax, 'Cell radius distributions');
+xlabel(ax, 'Radius (\mum)');
+ylabel(ax, 'Number probability density (\mum^{-1})');
+grid(ax, 'on');
+
+ax = nexttile(layout);
+ALL_rmse = sqrt(mean((A - ALL_I).^2, 2));
+plot(ax, t, ALL_rmse, 'o-', 'LineWidth', 1.2);
+hold(ax, 'on');
+plot(ax, t, exp(thetaTrue(:,5)), 'k--', 'LineWidth', 1.2);
+legend(ax, 'Fit RMSE', 'True noise SD', 'Location', 'best');
+title(ax, 'Fit error and simulated noise');
+xlabel(ax, 'Synthetic spectrum index');
+ylabel(ax, 'Absorbance units');
+xticks(ax, t);
+grid(ax, 'on');
+
+clim(ax, timeLimits);
+cb = colorbar(ax);
+cb.Layout.Tile = 'east';
+cb.Label.String = 'Synthetic spectrum index';
+cb.Ticks = t;
+
+% Retained median-radius chain for the final spectrum
+f = figure('Name', 'Final spectrum radius chain', 'Color', 'w');
+ax = axes(f);
+plot(ax, C(:,1), 'LineWidth', 0.7);
+hold(ax, 'on');
+yline(ax, thetaTrue(end,1), 'r--', 'True median radius', ...
+    'LineWidth', 1.2);
+xlabel(ax, 'Retained sample index');
+ylabel(ax, 'Median radius (\mum)');
+title(ax, 'Final spectrum: retained MCMC samples');
+grid(ax, 'on');
 
 %%
 % Keep this helper at the end of the script
