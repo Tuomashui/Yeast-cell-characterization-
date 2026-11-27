@@ -1,4 +1,4 @@
-function [Q_sca, Q_ext, intensity, Q_sca_total, info] = miefun(lambda, r, angleRange)
+function [Q_FS, Q_ext, Q_abs, Q_sca, info] = miefun(lambda, r, angleRange)
 % MIEFUN  Mie efficiencies for a sphere in water, with partial scattering
 %         integrated over a detector acceptance window.
 %
@@ -11,7 +11,6 @@ function [Q_sca, Q_ext, intensity, Q_sca_total, info] = miefun(lambda, r, angleR
 %               with angle_max = asin(NA / m_water).
 %   info        struct with the constants used (m_water, m_yeast, NA,
 %               angle_max), so they can be stored with the results.
-%
 %   Q_sca        partial scattering efficiency in angleRange   (r x 1)
 %   Q_ext        extinction efficiency                         (r x 1)
 %   intensity    |S1|^2 + |S2|^2 on the angular grid           (r x nAngle)
@@ -20,7 +19,7 @@ function [Q_sca, Q_ext, intensity, Q_sca_total, info] = miefun(lambda, r, angleR
 
     % INIT INFORMATION
     m_water = 1.331;
-    m_yeast = 1.41;
+    m_yeast = 1.38 + 0.01i;
     NA      = 0.22;
     angle_max = asin(NA / m_water);          % acceptance half-angle in the medium
 
@@ -60,8 +59,7 @@ function [Q_sca, Q_ext, intensity, Q_sca_total, info] = miefun(lambda, r, angleR
     L = 1:Lmax;                              % 1 x L
 
     [pi_L, tau_L] = pi_tau_fun(Lmax, angle); % expected L x nAngle
-    assert(isequal(size(pi_L), [Lmax, nAng]), ...
-        'pi_tau_fun must return Lmax x nAngle arrays.');
+    assert(isequal(size(pi_L), [Lmax, nAng]), 'pi_tau_fun must return Lmax x nAngle arrays.');
 
     a_L = a_L_fun(L, x, m);                  % r x L
     b_L = b_L_fun(L, x, m);                  % r x L
@@ -74,16 +72,15 @@ function [Q_sca, Q_ext, intensity, Q_sca_total, info] = miefun(lambda, r, angleR
     coeff = (2*L + 1) ./ (L .* (L + 1));     % 1 x L
     S1 = (coeff .* a_L) * pi_L + (coeff .* b_L) * tau_L;   % r x nAngle
     S2 = (coeff .* b_L) * pi_L + (coeff .* a_L) * tau_L;   % r x nAngle
-
     intensity = abs(S1).^2 + abs(S2).^2;     % unpolarized intensity function
 
     % Partial scattering efficiency in the window (Bohren-Huffman normalization)
-    Q_sca = (1 ./ x.^2) .* trapz(angle, intensity .* sin(angle), 2);   % r x 1
-
+    Q_FS = (1 ./ x.^2) .* trapz(angle, intensity .* sin(angle), 2);   % r x 1
     % Extinction and total scattering from the coefficients (Van de Hulst 9.32)
     w = (2*L + 1)';                          % L x 1
-    Q_ext       = (2 ./ x.^2) .* (real(a_L + b_L) * w);                 % r x 1
-    Q_sca_total = (2 ./ x.^2) .* ((abs(a_L).^2 + abs(b_L).^2) * w);     % r x 1
+    Q_ext = (2 ./ x.^2) .* (real(a_L + b_L) * w);                 % r x 1
+    Q_sca = (2 ./ x.^2) .* ((abs(a_L).^2 + abs(b_L).^2) * w);     % r x 1
+    Q_abs = Q_ext - Q_sca;
 end
 
 
