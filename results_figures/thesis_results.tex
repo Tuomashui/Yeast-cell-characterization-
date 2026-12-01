@@ -1,0 +1,198 @@
+\section{Results}
+\subsection{Measured fermentation spectra}
+
+The four spectra recorded at 0.000, 0.791, 2.916 and 6.666~h showed
+a similar wavelength dependence. Absorbance decreased through the middle
+of the measured range and rose again at the longest wavelengths
+(Figure~\ref{fig:comparison-raw}). The fitted Mie spectra reproduced
+the broad S-shaped decrease. The residuals showed peaks and troughs at
+similar wavelengths across the four measurements, including a positive
+residual at the long-wavelength end. At several wavelengths, zero lay outside the pointwise 95\% credible bands for the Mie residual.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figs/fermentation/spectra_raw.pdf}
+    \caption{Raw fermentation spectra and their residuals at four acquisition
+    times. Red points denote measured absorbance, solid blue lines the Mie
+    fits and dashed blue lines the extended multiplicative scatter correction
+    (EMSC) reconstructions. Residuals are observed minus fitted absorbance.
+    Gray shading spans the pointwise 2.5th to 97.5th percentiles obtained
+    from the retained Mie draws, conditional on the sampled chain.}
+    \label{fig:comparison-raw}
+\end{figure}
+
+Across the four times, the root mean square error (RMSE) ranged from
+0.0650 to 0.0880 absorbance units for the Mie model and from 0.2407
+to 0.3190 for a wavelength-independent fit
+(Table~\ref{tab:spectra-fit-comparison}). EMSC gave the smallest
+in-sample RMSE at every measured time (0.0021--0.0106). Its reference
+spectrum was the mean absorbance at each wavelength across the entire
+raw time series. Each acquisition was fitted across wavelengths using
+that shared reference, a multiplicative scale and a quadratic background.
+The EMSC errors therefore quantify how closely this empirical model
+reconstructed the measured spectra.
+
+\subsection{Effect of constraining the absorbance baseline}
+
+Adding 0.9284 absorbance units made the measured spectra nonnegative.
+Each shifted spectrum was then fitted independently with its Mie baseline
+constrained to $0\leq b\leq 3$ absorbance units. This tests how much the
+radius estimate depends on allowing a negative offset in the
+reference-relative measurements. In all four constrained fits, the
+posterior median baseline lay close to zero (0.010--0.013), and the
+posterior median Mie scale lay close to its upper bound of one
+(0.971--0.980, Table~\ref{tab:spectra-parameter-estimates}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figs/fermentation/spectra_nonnegative.pdf}
+    \caption{Shifted fermentation spectra with the Mie baseline restricted
+    to $[0,3]$ absorbance units. The observations, fits, residuals and
+    pointwise Mie credible bands use the conventions of
+    Figure~\ref{fig:comparison-raw}.}
+    \label{fig:comparison-nonnegative}
+\end{figure}
+
+Under the baseline constraint, the Mie fits followed a nearly linear
+decline and missed more of the curvature in the observations
+(Figure~\ref{fig:comparison-nonnegative}). RMSE increased at every
+acquisition, reaching 0.1282--0.1947 absorbance units. The fitted radius
+parameter also shifted from 6.21--6.23~$\mu$m for the raw spectra to
+1.00--1.02~$\mu$m for the constrained fits. Both fits used the same
+measured spectral shapes. Their differing radius estimates show the
+sensitivity of the inferred size to the assumed background.
+
+\begin{table}[htbp]
+\centering
+\caption{In-sample RMSE in absorbance units. Measured EMSC uses the full raw time series as its reference. Each synthetic EMSC reference excludes the spectrum being fitted. Times apply to the measured rows.}
+\label{tab:spectra-fit-comparison}
+\begin{tabular}{lrrrrr}
+\hline
+Data & Row & Time (h) & Constant & Mie & EMSC \\
+\hline
+Raw & 1 & 0.000 & 0.2802 & 0.0758 & 0.0079 \\
+Raw & 950 & 0.791 & 0.2407 & 0.0650 & 0.0106 \\
+Raw & 3500 & 2.916 & 0.2594 & 0.0704 & 0.0091 \\
+Raw & 8000 & 6.666 & 0.3190 & 0.0880 & 0.0021 \\
+Nonnegative & 1 & 0.000 & 0.2802 & 0.1563 & 0.0079 \\
+Nonnegative & 950 & 0.791 & 0.2407 & 0.1282 & 0.0106 \\
+Nonnegative & 3500 & 2.916 & 0.2594 & 0.1435 & 0.0091 \\
+Nonnegative & 8000 & 6.666 & 0.3190 & 0.1947 & 0.0021 \\
+Synthetic & 1 & -- & 0.1571 & 0.1512 & 0.1498 \\
+Synthetic & 950 & -- & 0.1786 & 0.1691 & 0.1688 \\
+Synthetic & 3500 & -- & 0.3430 & 0.1367 & 0.1398 \\
+Synthetic & 8000 & -- & 0.7409 & 0.1696 & 0.1712 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Parameter recovery on synthetic spectra}
+
+The simulations used known parameter values. The radius
+parameter is $\exp(\mu)$, the median of the underlying lognormal
+distribution before applying the lower particle-radius cutoff of
+0.5~$\mu$m. The individual fits gave quite different recovery errors
+(Figures~\ref{fig:comparison-synthetic} and \ref{fig:spectra-parameter-medians}).
+For the spectrum generated at 3.66~$\mu$m, the posterior median was
+3.52~$\mu$m. For the spectra generated at 1.00, 1.91 and 7.00~$\mu$m,
+the corresponding estimates were 5.54, 9.40 and 4.31~$\mu$m.
+In the 1.91~$\mu$m case, the spectral RMSE was 0.1691 absorbance
+units, close to the simulated noise standard deviation of 0.15,
+despite the large radius error. Thus, a fit close to the noise level
+could still give poor radius recovery in an individual chain.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figs/fermentation/spectra_synthetic.pdf}
+    \caption{Synthetic absorbance spectra, fitted curves and residuals,
+    labelled by the generating radius parameter. Red points show simulated
+    observations. The solid blue Mie fits, dashed blue EMSC reconstructions
+    and gray credible bands follow Figure~\ref{fig:comparison-raw}.
+    Each synthetic EMSC reference was calculated from the other three cases.}
+    \label{fig:comparison-synthetic}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figs/fermentation/spectra_parameter_medians.pdf}
+    \caption{Posterior medians of the five Mie parameters. The horizontal
+    coordinates identify acquisition rows for the measured spectra and
+    matched case labels for the simulations. Crosses indicate the synthetic
+    generating values. The baseline and noise standard deviation are in
+    absorbance units.}
+    \label{fig:spectra-parameter-medians}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\caption{Posterior medians for Mie fits. Radius is the lognormal scale radius in micrometres (median before truncation). Synthetic cases use the listed rows as comparison labels. The true log-width, scale, baseline and noise standard deviation are 0.15, 0.20, 0.15 and 0.15, respectively.}
+\label{tab:spectra-parameter-estimates}
+\begin{tabular}{lrrrrrrr}
+\hline
+Data & Row & True radius & Radius & Log-width & Scale & Baseline & Noise SD \\
+\hline
+Raw & 1 & -- & 6.228 & 0.077 & 0.088 & -4.446 & 0.077 \\
+Raw & 950 & -- & 6.222 & 0.075 & 0.075 & -3.897 & 0.066 \\
+Raw & 3500 & -- & 6.219 & 0.076 & 0.081 & -4.183 & 0.072 \\
+Raw & 8000 & -- & 6.208 & 0.078 & 0.101 & -5.098 & 0.090 \\
+Nonnegative & 1 & -- & 1.018 & 0.039 & 0.980 & 0.013 & 0.157 \\
+Nonnegative & 950 & -- & 0.998 & 0.038 & 0.975 & 0.011 & 0.129 \\
+Nonnegative & 3500 & -- & 1.000 & 0.039 & 0.976 & 0.010 & 0.144 \\
+Nonnegative & 8000 & -- & 1.011 & 0.043 & 0.971 & 0.010 & 0.194 \\
+Synthetic & 1 & 1.000 & 5.543 & 0.272 & 0.024 & -0.705 & 0.156 \\
+Synthetic & 950 & 1.913 & 9.400 & 0.491 & 0.012 & -0.733 & 0.171 \\
+Synthetic & 3500 & 3.659 & 3.517 & 0.209 & 0.279 & -0.877 & 0.140 \\
+Synthetic & 8000 & 7.000 & 4.307 & 0.260 & 0.442 & 2.550 & 0.172 \\
+\hline
+\end{tabular}
+\end{table}
+
+Each MCMC chain jointly updated the radius parameter, log-radius standard
+deviation, Mie scale, baseline and noise standard deviation. Across the
+four cases, the joint acceptance rates were 48.3--48.6\% for the raw
+spectra, 38.1--41.5\% for the constrained fits and 15.5--30.9\% for
+the synthetic spectra (Table~\ref{tab:spectra-mcmc}). Across the four raw chains, the estimated effective sample size for the sampled log-radius parameter ranged from 552 to 662 of the 2,300 retained draws. For the synthetic chains it ranged from 18 to 131, indicating greater Monte Carlo uncertainty in the synthetic radius estimates.
+
+\begin{table}[htbp]
+\centering
+\caption{Joint MCMC acceptance (percent of iterations accepting an update, including delayed rejection). All five parameters are updated together. Each chain ran for 15,000 iterations, with 3,500 discarded and every fifth subsequent draw retained (2,300 draws).}
+\label{tab:spectra-mcmc}
+\begin{tabular}{rrrr}
+\hline
+Row & Raw & Nonnegative & Synthetic \\
+\hline
+1 & 48.6 & 38.1 & 15.5 \\
+950 & 48.6 & 41.5 & 17.9 \\
+3500 & 48.3 & 38.4 & 30.9 \\
+8000 & 48.3 & 40.2 & 17.5 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Sensitivity to the complex refractive index}
+
+Five Mie grids were compared on the same four raw spectra with a signed
+baseline (Table~\ref{tab:mie-indices}). Each grid used an imaginary
+refractive-index component of 0.010. The comparison used the lowest
+RMSE on a common search grid of radius and distribution width, fitting
+the scale and baseline for each candidate. As the real part increased
+from 1.380 to 1.500, mean RMSE fell from 0.1124 to 0.0680 absorbance
+units. At 1.525 it rose to 0.0950. Of the five values tested,
+$1.500+0.010i$ gave the lowest RMSE at each acquisition time.
+
+\begin{table}[htbp]
+\centering
+\caption{Raw-spectrum RMSE in absorbance units for the complex yeast refractive-index grids. Each entry uses the best fit on the common radius and width search grid, with a fitted scale and signed baseline. The mean weights the acquisition rows equally.}\label{tab:mie-indices}
+\begin{tabular}{lrrrrr}\hline
+Index & Row 1 & Row 950 & Row 3500 & Row 8000 & Mean \\
+\hline
+$1.380+0.010i$ & 0.1139 & 0.0990 & 0.1067 & 0.1298 & 0.1124 \\
+$1.410+0.010i$ & 0.0949 & 0.0834 & 0.0899 & 0.1080 & 0.0940 \\
+$1.450+0.010i$ & 0.0749 & 0.0631 & 0.0682 & 0.0879 & 0.0736 \\
+$1.500+0.010i$ & 0.0689 & 0.0590 & 0.0638 & 0.0803 & 0.0680 \\
+$1.525+0.010i$ & 0.0961 & 0.0816 & 0.0884 & 0.1138 & 0.0950 \\
+\hline
+\end{tabular}
+\end{table}

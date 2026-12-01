@@ -1,0 +1,29 @@
+The nonnegative spectra were obtained by adding 0.9284 absorbance units
+to the measured spectra. Each shifted spectrum was then fitted independently
+with a wavelength-independent baseline constrained to $0\leq b\leq 3$
+absorbance units. This tests the assumption of a nonnegative background
+on the shifted absorbance scale. At the four acquisition times the
+posterior median baseline was close to the lower bound (0.010--0.013).
+The fitted radius parameter was approximately $1.0\,\mu\mathrm{m}$,
+compared with $6.2\,\mu\mathrm{m}$ for the raw spectra with a signed
+baseline. The constrained fits gave higher RMSEs at all four times
+(Table~\ref{tab:spectra-fit-comparison}). The estimated radius was
+therefore sensitive to the assumed background.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figs/fermentation/spectra_parameter_medians.pdf}
+    \caption{Posterior medians of the five Mie model parameters at the four
+    acquisition rows. Synthetic cases are aligned with the measured rows
+    for comparison. Crosses mark their known generating values. The radius
+    parameter is the median of the underlying lognormal distribution before
+    the particle-radius cutoff at $0.5\,\mu\mathrm{m}$ is applied.}
+    \label{fig:spectra-parameter-medians}
+\end{figure}
+
+Figure~\ref{fig:spectra-parameter-medians} also shows the variation in
+synthetic radius recovery. The case generated at $3.66\,\mu\mathrm{m}$
+gave a posterior median of $3.52\,\mu\mathrm{m}$, while the case generated
+at $1.91\,\mu\mathrm{m}$ gave $9.40\,\mu\mathrm{m}$. MCMC acceptance is
+reported per spectrum in Table~\ref{tab:spectra-mcmc}. Each accepted
+proposal updates the five fitted parameters jointly.

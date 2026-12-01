@@ -1,0 +1,64 @@
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\caption{Posterior medians for Mie fits. Radius is the lognormal scale radius in micrometres (median before truncation). Synthetic cases use the listed rows as comparison labels. The true log-width, scale, baseline and noise standard deviation are 0.15, 0.20, 0.15 and 0.15, respectively.}
+\label{tab:spectra-parameter-estimates}
+\begin{tabular}{lrrrrrrr}
+\hline
+Data & Row & True radius & Radius & Log-width & Scale & Baseline & Noise SD \\
+\hline
+Raw & 1 & -- & 6.228 & 0.077 & 0.088 & -4.446 & 0.077 \\
+Raw & 950 & -- & 6.222 & 0.075 & 0.075 & -3.897 & 0.066 \\
+Raw & 3500 & -- & 6.219 & 0.076 & 0.081 & -4.183 & 0.072 \\
+Raw & 8000 & -- & 6.208 & 0.078 & 0.101 & -5.098 & 0.090 \\
+Nonnegative & 1 & -- & 1.018 & 0.039 & 0.980 & 0.013 & 0.157 \\
+Nonnegative & 950 & -- & 0.998 & 0.038 & 0.975 & 0.011 & 0.129 \\
+Nonnegative & 3500 & -- & 1.000 & 0.039 & 0.976 & 0.010 & 0.144 \\
+Nonnegative & 8000 & -- & 1.011 & 0.043 & 0.971 & 0.010 & 0.194 \\
+Synthetic & 1 & 1.000 & 5.543 & 0.272 & 0.024 & -0.705 & 0.156 \\
+Synthetic & 950 & 1.913 & 9.400 & 0.491 & 0.012 & -0.733 & 0.171 \\
+Synthetic & 3500 & 3.659 & 3.517 & 0.209 & 0.279 & -0.877 & 0.140 \\
+Synthetic & 8000 & 7.000 & 4.307 & 0.260 & 0.442 & 2.550 & 0.172 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{In-sample RMSE in absorbance units. Measured EMSC uses the full raw time series as its reference. Each synthetic EMSC reference excludes the spectrum being fitted. Times apply to the measured rows.}
+\label{tab:spectra-fit-comparison}
+\begin{tabular}{lrrrrr}
+\hline
+Data & Row & Time (h) & Constant & Mie & EMSC \\
+\hline
+Raw & 1 & 0.000 & 0.2802 & 0.0758 & 0.0079 \\
+Raw & 950 & 0.791 & 0.2407 & 0.0650 & 0.0106 \\
+Raw & 3500 & 2.916 & 0.2594 & 0.0704 & 0.0091 \\
+Raw & 8000 & 6.666 & 0.3190 & 0.0880 & 0.0021 \\
+Nonnegative & 1 & 0.000 & 0.2802 & 0.1563 & 0.0079 \\
+Nonnegative & 950 & 0.791 & 0.2407 & 0.1282 & 0.0106 \\
+Nonnegative & 3500 & 2.916 & 0.2594 & 0.1435 & 0.0091 \\
+Nonnegative & 8000 & 6.666 & 0.3190 & 0.1947 & 0.0021 \\
+Synthetic & 1 & -- & 0.1571 & 0.1512 & 0.1498 \\
+Synthetic & 950 & -- & 0.1786 & 0.1691 & 0.1688 \\
+Synthetic & 3500 & -- & 0.3430 & 0.1367 & 0.1398 \\
+Synthetic & 8000 & -- & 0.7409 & 0.1696 & 0.1712 \\
+\hline
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Joint MCMC acceptance (percent of iterations accepting an update, including delayed rejection). All five parameters are updated together. Each chain ran for 15,000 iterations, with 3,500 discarded and every fifth subsequent draw retained (2,300 draws).}
+\label{tab:spectra-mcmc}
+\begin{tabular}{rrrr}
+\hline
+Row & Raw & Nonnegative & Synthetic \\
+\hline
+1 & 48.6 & 38.1 & 15.5 \\
+950 & 48.6 & 41.5 & 17.9 \\
+3500 & 48.3 & 38.4 & 30.9 \\
+8000 & 48.3 & 40.2 & 17.5 \\
+\hline
+\end{tabular}
+\end{table}

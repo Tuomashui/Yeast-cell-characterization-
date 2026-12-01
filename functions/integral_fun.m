@@ -22,8 +22,12 @@ function [I, N, numError] = integral_fun(data, theta)
         data.Q_FS = data.Q_scaF;
     end
     
-    % Compare the mass captured by the grid with the full PDF mass of 1
-    numError = abs(1 - mass);
+    % With a hard lower cutoff, compare quadrature with the upper-tail mass.
+    expectedMass = 1;
+    if isfield(data, 'minRadius')
+        expectedMass = logncdf(data.minRadius, mu, sigma, 'upper');
+    end
+    numError = abs(1 - mass / expectedMass);
     if numError > 0.05
         return
     end
