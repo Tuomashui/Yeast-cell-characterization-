@@ -1,134 +1,204 @@
 \begin{tikzpicture}
-\begin{groupplot}[group style={group size=2 by 3, horizontal sep=1.3cm,vertical sep=1.35cm},width=.40\linewidth,height=3cm,scale only axis,xtick={1,2,3,4},xticklabels={1,950,3500,8000},xmin=.6,xmax=4.4,grid=major,tick label style={font=\scriptsize},title style={font=\small}]
-\nextgroupplot[title={Radius parameter ($\mu$m)}]
-\addplot[only marks,red!80!black,mark=*] coordinates {
-(0.865,6.228304)
-(1.865,6.221647)
-(2.865,6.218639)
-(3.865,6.20841)
+\begin{groupplot}[group style={group size=2 by 3, horizontal sep=1.0cm,vertical sep=1.0cm},width=.44\linewidth,height=5.0cm,scale only axis,xtick={1,2,3,4},xticklabels={1,950,3500,8000},xmin=.6,xmax=4.4,grid=major,tick label style={font=\scriptsize},title style={font=\small},ylabel style={font=\scriptsize}]
+\nextgroupplot[title={Raw vs nonnegative},ylabel={Radius parameter ($\mu$m)}]
+\addplot[black!65,very thick,forget plot] coordinates {(0.95,6.168851) (0.95,6.284462)};
+\addplot[black!65,very thick,forget plot] coordinates {(1.95,6.165365) (1.95,6.279748)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.95,6.159221) (2.95,6.276345)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.95,6.148982) (3.95,6.266436)};
+\addplot[red!75!black,thick,mark=square*,mark size=2.2pt] coordinates {
+(0.95,6.228304)
+(1.95,6.221647)
+(2.95,6.218639)
+(3.95,6.20841)
 };
-\addplot[only marks,blue!75!black,mark=square*] coordinates {
-(0.955,1.018456)
-(1.955,0.9979327)
-(2.955,1.000032)
-(3.955,1.010739)
+\addplot[black!65,very thick,forget plot] coordinates {(1.05,0.9890921) (1.05,1.045348)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.05,0.9751264) (2.05,1.026069)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.05,0.9737045) (3.05,1.027525)};
+\addplot[black!65,very thick,forget plot] coordinates {(4.05,0.981991) (4.05,1.057177)};
+\addplot[blue!75!black,thick,mark=triangle*,mark size=2.2pt] coordinates {
+(1.05,1.018456)
+(2.05,0.9979327)
+(3.05,1.000032)
+(4.05,1.010739)
 };
-\addplot[only marks,teal!80!black,mark=triangle*] coordinates {
-(1.045,5.543177)
-(2.045,9.399896)
-(3.045,3.517036)
-(4.045,4.306515)
+\addlegendentry{Raw}
+\addlegendentry{Nonnegative}
+\nextgroupplot[title={Raw vs nonnegative},ylabel={Radius parameter ($\mu$m)}]
+\addplot[black!65,very thick,forget plot] coordinates {(0.93,0.7695862) (0.93,9.791009)};
+\addplot[black!65,very thick,forget plot] coordinates {(1.93,4.477616) (1.93,17.5301)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.93,3.291576) (2.93,3.684353)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.93,3.871611) (3.93,5.590089)};
+\addplot[blue!75!black,thick,mark=square*,mark size=2.2pt] coordinates {
+(0.93,5.543177)
+(1.93,9.399896)
+(2.93,3.517036)
+(3.93,4.306515)
 };
-\addplot[only marks,black,mark=x] coordinates {
-(1.135,1)
-(2.135,1.912931)
-(3.135,3.659306)
-(4.135,7)
+\addplot[black,thick,mark=diamond*,mark size=2.2pt] coordinates {
+(1.07,1)
+(2.07,1.912931)
+(3.07,3.659306)
+(4.07,7)
 };
-\nextgroupplot[title={Log-radius SD}]
-\addplot[only marks,red!80!black,mark=*] coordinates {
-(0.865,0.0765782)
-(1.865,0.07549929)
-(2.865,0.07616365)
-(3.865,0.07761918)
+\addlegendentry{Synthetic fit}
+\addlegendentry{Truth}
+\nextgroupplot[ylabel={Log-radius SD}]
+\addplot[black!65,very thick,forget plot] coordinates {(0.95,0.06712341) (0.95,0.08566158)};
+\addplot[black!65,very thick,forget plot] coordinates {(1.95,0.06604328) (1.95,0.08498513)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.95,0.06623371) (2.95,0.08601792)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.95,0.06762661) (3.95,0.08682924)};
+\addplot[red!75!black,thick,mark=square*,mark size=2.2pt] coordinates {
+(0.95,0.0765782)
+(1.95,0.07549929)
+(2.95,0.07616365)
+(3.95,0.07761918)
 };
-\addplot[only marks,blue!75!black,mark=square*] coordinates {
-(0.955,0.03922952)
-(1.955,0.03762815)
-(2.955,0.0390957)
-(3.955,0.04264412)
+\addplot[black!65,very thick,forget plot] coordinates {(1.05,0.01109581) (1.05,0.10081)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.05,0.01246598) (2.05,0.1064698)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.05,0.01177776) (3.05,0.1024287)};
+\addplot[black!65,very thick,forget plot] coordinates {(4.05,0.01238618) (4.05,0.1127866)};
+\addplot[blue!75!black,thick,mark=triangle*,mark size=2.2pt] coordinates {
+(1.05,0.03922952)
+(2.05,0.03762815)
+(3.05,0.0390957)
+(4.05,0.04264412)
 };
-\addplot[only marks,teal!80!black,mark=triangle*] coordinates {
-(1.045,0.2715736)
-(2.045,0.4914441)
-(3.045,0.2086231)
-(4.045,0.2604097)
+\nextgroupplot[ylabel={Log-radius SD}]
+\addplot[black!65,very thick,forget plot] coordinates {(0.93,0.04266745) (0.93,0.7790609)};
+\addplot[black!65,very thick,forget plot] coordinates {(1.93,0.01918686) (1.93,0.979055)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.93,0.1278677) (2.93,0.3361437)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.93,0.1998517) (3.93,0.3672685)};
+\addplot[blue!75!black,thick,mark=square*,mark size=2.2pt] coordinates {
+(0.93,0.2715736)
+(1.93,0.4914441)
+(2.93,0.2086231)
+(3.93,0.2604097)
 };
-\addplot[only marks,black,mark=x] coordinates {
-(1.135,0.15)
-(2.135,0.15)
-(3.135,0.15)
-(4.135,0.15)
+\addplot[black,thick,mark=diamond*,mark size=2.2pt] coordinates {
+(1.07,0.15)
+(2.07,0.15)
+(3.07,0.15)
+(4.07,0.15)
 };
-\nextgroupplot[title={Mie scale}]
-\addplot[only marks,red!80!black,mark=*] coordinates {
-(0.865,0.08751955)
-(1.865,0.07538986)
-(2.865,0.08148019)
-(3.865,0.1010627)
+\nextgroupplot[ylabel={Mie scale}]
+\addplot[black!65,very thick,forget plot] coordinates {(0.95,0.08155137) (0.95,0.09353189)};
+\addplot[black!65,very thick,forget plot] coordinates {(1.95,0.07024294) (1.95,0.08091064)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.95,0.07581206) (2.95,0.08741198)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.95,0.09398973) (3.95,0.1083163)};
+\addplot[red!75!black,thick,mark=square*,mark size=2.2pt] coordinates {
+(0.95,0.08751955)
+(1.95,0.07538986)
+(2.95,0.08148019)
+(3.95,0.1010627)
 };
-\addplot[only marks,blue!75!black,mark=square*] coordinates {
-(0.955,0.9796389)
-(1.955,0.9750306)
-(2.955,0.9757802)
-(3.955,0.9711855)
+\addplot[black!65,very thick,forget plot] coordinates {(1.05,0.9038798) (1.05,0.998995)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.05,0.8898417) (2.05,0.9989318)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.05,0.8917414) (3.05,0.9989337)};
+\addplot[black!65,very thick,forget plot] coordinates {(4.05,0.8468459) (4.05,0.9987473)};
+\addplot[blue!75!black,thick,mark=triangle*,mark size=2.2pt] coordinates {
+(1.05,0.9796389)
+(2.05,0.9750306)
+(3.05,0.9757802)
+(4.05,0.9711855)
 };
-\addplot[only marks,teal!80!black,mark=triangle*] coordinates {
-(1.045,0.02394756)
-(2.045,0.01208688)
-(3.045,0.2786363)
-(4.045,0.4419789)
+\nextgroupplot[ylabel={Mie scale}]
+\addplot[black!65,very thick,forget plot] coordinates {(0.93,0.008412735) (0.93,0.08637966)};
+\addplot[black!65,very thick,forget plot] coordinates {(1.93,0.001580729) (1.93,0.03149875)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.93,0.1935512) (2.93,0.3925475)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.93,0.3084384) (3.93,0.5127716)};
+\addplot[blue!75!black,thick,mark=square*,mark size=2.2pt] coordinates {
+(0.93,0.02394756)
+(1.93,0.01208688)
+(2.93,0.2786363)
+(3.93,0.4419789)
 };
-\addplot[only marks,black,mark=x] coordinates {
-(1.135,0.2)
-(2.135,0.2)
-(3.135,0.2)
-(4.135,0.2)
+\addplot[black,thick,mark=diamond*,mark size=2.2pt] coordinates {
+(1.07,0.2)
+(2.07,0.2)
+(3.07,0.2)
+(4.07,0.2)
 };
-\nextgroupplot[title={Baseline (absorbance)}]
-\addplot[only marks,red!80!black,mark=*] coordinates {
-(0.865,-4.446065)
-(1.865,-3.897479)
-(2.865,-4.182922)
-(3.865,-5.097817)
-};
-\addplot[only marks,blue!75!black,mark=square*] coordinates {
-(0.955,0.01257999)
-(1.955,0.01149353)
-(2.955,0.01002159)
-(3.955,0.01027054)
-};
-\addplot[only marks,teal!80!black,mark=triangle*] coordinates {
-(1.045,-0.7048316)
-(2.045,-0.7332683)
-(3.045,-0.8767254)
-(4.045,2.549606)
-};
-\addplot[only marks,black,mark=x] coordinates {
-(1.135,0.15)
-(2.135,0.15)
-(3.135,0.15)
-(4.135,0.15)
-};
-\nextgroupplot[title={Noise SD (absorbance)}]
-\addplot[only marks,red!80!black,mark=*] coordinates {
-(0.865,0.07710833)
-(1.865,0.06606789)
-(2.865,0.07189064)
-(3.865,0.08971838)
-};
-\addplot[only marks,blue!75!black,mark=square*] coordinates {
-(0.955,0.1571163)
-(1.955,0.1293382)
-(2.955,0.1437237)
-(3.955,0.1943726)
-};
-\addplot[only marks,teal!80!black,mark=triangle*] coordinates {
-(1.045,0.1557126)
-(2.045,0.1712465)
-(3.045,0.140436)
-(4.045,0.1719683)
-};
-\addplot[only marks,black,mark=x] coordinates {
-(1.135,0.15)
-(2.135,0.15)
-(3.135,0.15)
-(4.135,0.15)
-};
-\nextgroupplot[hide axis,xmin=0,xmax=1,ymin=0,ymax=1,legend pos=north west,legend style={draw=none,font=\small}]
-\addlegendimage{only marks,red!80!black,mark=*}\addlegendentry{Raw}
-\addlegendimage{only marks,blue!75!black,mark=square*}\addlegendentry{Nonnegative}
-\addlegendimage{only marks,teal!80!black,mark=triangle*}\addlegendentry{Synthetic}
-\addlegendimage{only marks,black,mark=x}\addlegendentry{Synthetic truth}
 \end{groupplot}
 \end{tikzpicture}
+\clearpage
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 2, horizontal sep=1.0cm,vertical sep=1.0cm},width=.44\linewidth,height=5.0cm,scale only axis,xtick={1,2,3,4},xticklabels={1,950,3500,8000},xmin=.6,xmax=4.4,grid=major,tick label style={font=\scriptsize},title style={font=\small},ylabel style={font=\scriptsize}]
+\nextgroupplot[ylabel={Baseline (absorbance)}]
+\addplot[black!65,very thick,forget plot] coordinates {(0.95,-4.698594) (0.95,-4.195135)};
+\addplot[black!65,very thick,forget plot] coordinates {(1.95,-4.129418) (1.95,-3.674641)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.95,-4.427337) (2.95,-3.940486)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.95,-5.390058) (3.95,-4.802488)};
+\addplot[red!75!black,thick,mark=square*,mark size=2.2pt] coordinates {
+(0.95,-4.446065)
+(1.95,-3.897479)
+(2.95,-4.182922)
+(3.95,-5.097817)
+};
+\addplot[black!65,very thick,forget plot] coordinates {(1.05,0.000480356) (1.05,0.07079102)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.05,0.0003463797) (2.05,0.05347759)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.05,0.000328012) (3.05,0.05606597)};
+\addplot[black!65,very thick,forget plot] coordinates {(4.05,0.0005666367) (4.05,0.06609395)};
+\addplot[blue!75!black,thick,mark=triangle*,mark size=2.2pt] coordinates {
+(1.05,0.01257999)
+(2.05,0.01149353)
+(3.05,0.01002159)
+(4.05,0.01027054)
+};
+\nextgroupplot[ylabel={Baseline (absorbance)}]
+\addplot[black!65,very thick,forget plot] coordinates {(0.93,-2.528276) (0.93,0.09758399)};
+\addplot[black!65,very thick,forget plot] coordinates {(1.93,-2.452237) (1.93,0.3553264)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.93,-2.500538) (2.93,0.3730059)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.93,-1.100944) (3.93,5.103309)};
+\addplot[blue!75!black,thick,mark=square*,mark size=2.2pt] coordinates {
+(0.93,-0.7048316)
+(1.93,-0.7332683)
+(2.93,-0.8767254)
+(3.93,2.549606)
+};
+\addplot[black,thick,mark=diamond*,mark size=2.2pt] coordinates {
+(1.07,0.15)
+(2.07,0.15)
+(3.07,0.15)
+(4.07,0.15)
+};
+\nextgroupplot[ylabel={Noise SD (absorbance)}]
+\addplot[black!65,very thick,forget plot] coordinates {(0.95,0.06865816) (0.95,0.08803442)};
+\addplot[black!65,very thick,forget plot] coordinates {(1.95,0.05910029) (1.95,0.07450451)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.95,0.06335953) (2.95,0.08163559)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.95,0.0796896) (3.95,0.1016768)};
+\addplot[red!75!black,thick,mark=square*,mark size=2.2pt] coordinates {
+(0.95,0.07710833)
+(1.95,0.06606789)
+(2.95,0.07189064)
+(3.95,0.08971838)
+};
+\addplot[black!65,very thick,forget plot] coordinates {(1.05,0.1382374) (1.05,0.1790801)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.05,0.1144743) (2.05,0.1471751)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.05,0.1279218) (3.05,0.1639757)};
+\addplot[black!65,very thick,forget plot] coordinates {(4.05,0.1721058) (4.05,0.2222702)};
+\addplot[blue!75!black,thick,mark=triangle*,mark size=2.2pt] coordinates {
+(1.05,0.1571163)
+(2.05,0.1293382)
+(3.05,0.1437237)
+(4.05,0.1943726)
+};
+\nextgroupplot[ylabel={Noise SD (absorbance)}]
+\addplot[black!65,very thick,forget plot] coordinates {(0.93,0.1375639) (0.93,0.1749108)};
+\addplot[black!65,very thick,forget plot] coordinates {(1.93,0.153748) (1.93,0.1962394)};
+\addplot[black!65,very thick,forget plot] coordinates {(2.93,0.1246373) (2.93,0.1602514)};
+\addplot[black!65,very thick,forget plot] coordinates {(3.93,0.1533418) (3.93,0.1982399)};
+\addplot[blue!75!black,thick,mark=square*,mark size=2.2pt] coordinates {
+(0.93,0.1557126)
+(1.93,0.1712465)
+(2.93,0.140436)
+(3.93,0.1719683)
+};
+\addplot[black,thick,mark=diamond*,mark size=2.2pt] coordinates {
+(1.07,0.15)
+(2.07,0.15)
+(3.07,0.15)
+(4.07,0.15)
+};
+\end{groupplot}
+\end{tikzpicture}
+\begin{center}\small Dark interval bars show 95\% credible intervals. Lines connect acquisition rows; the four x-axis labels are their row numbers.\end{center}

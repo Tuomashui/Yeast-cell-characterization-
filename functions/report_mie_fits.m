@@ -90,7 +90,7 @@ fitTable = [keys(:, 1:3), array2table(scores, 'VariableNames', ...
 disp(parameterTable(:, [1:4 10 13 16 19 22]));
 disp(fitTable);
 writeLatexTables(out, parameterTable, fitTable);
-writeParameterSummary(out, names, t, estimates, truth);
+writeParameterSummary(out, names, t, estimates, truth, posteriorLimits);
 
 figure('Name', 'Posterior median parameters', 'Color', 'w');
 labels = {'exp(mu) (micrometres)', 'sigma', 'I0', 'Baseline', 'exp(covNoise)'};
@@ -131,13 +131,26 @@ function writeLatexFigure(out, name, lambda, observed, mie, emsc, bands, panelTi
     file = fopen(fullfile(out, "spectra_" + key + ".tex"), 'w');
     assert(file ~= -1, 'Unable to open the LaTeX figure output.');
     cleanup = onCleanup(@() fclose(file));
+    plotHeight = '3.0cm';
+    titleStyle = '\\small';
+    labelStyle = '\\small';
+    tickStyle = '\\scriptsize';
+    gridStyle = 'grid=major';
+    if name == "Synthetic"
+        plotHeight = '3.7cm';
+        titleStyle = '\\normalsize\\bfseries';
+        labelStyle = '\\small';
+        tickStyle = '\\small';
+        gridStyle = 'grid=both,minor tick num=1,major grid style={gray!55},minor grid style={gray!25}';
+    end
     fprintf(file, ['%% Requires pgfplots and its groupplots library.\n' ...
         '\\begin{figure}[htbp]\n\\centering\n\\begin{tikzpicture}\n' ...
         '\\begin{groupplot}[group style={group size=2 by %d, horizontal sep=1cm, vertical sep=0.8cm,' ...
         ' xlabels at=edge bottom, xticklabels at=edge bottom},\n' ...
-        'width=0.40\\linewidth, height=3.0cm, scale only axis, grid=major,\n' ...
-        'title style={font=\\small}, label style={font=\\small}, tick label style={font=\\scriptsize},\n' ...
-        'xlabel={Wavelength ($\\mu$m)}]\n'], size(observed, 2));
+        'width=0.40\\linewidth, height=%s, scale only axis, %s,\n' ...
+        'title style={font=%s}, label style={font=%s}, tick label style={font=%s},\n' ...
+        'xlabel={Wavelength ($\\mu$m)}]\n'], size(observed, 2), plotHeight, ...
+        gridStyle, titleStyle, labelStyle, tickStyle);
 
     for k = 1:size(observed, 2)
         fprintf(file, '\\nextgroupplot[title={%s}, ylabel={Absorbance}]\n', panelTitles{k});
@@ -209,35 +222,89 @@ function writeLatexTables(out, parameters, scores)
     fprintf(file, '\\hline\n\\end{tabular}\n\\end{table}\n');
 end
 
-function writeParameterSummary(out, names, rows, estimates, truth)
+function writeParameterSummary(out, names, rows, estimates, truth, posteriorLimits)
     file = fopen(fullfile(out, 'spectra_parameter_medians.tex'), 'w');
     assert(file ~= -1);
     cleanup = onCleanup(@() fclose(file));
     titles = {'Radius parameter ($\mu$m)', 'Log-radius SD', 'Mie scale', ...
         'Baseline (absorbance)', 'Noise SD (absorbance)'};
-    styles = {'red!80!black,mark=*', 'blue!75!black,mark=square*', ...
-        'teal!80!black,mark=triangle*', 'black,mark=x'};
+    colors = {'red!75!black', 'blue!75!black'};
+    markers = {'mark=square*', 'mark=triangle*'};
     truth(:, [1 5]) = exp(truth(:, [1 5]));
     fprintf(file, ['\\begin{tikzpicture}\n\\begin{groupplot}[group style={group size=2 by 3,' ...
-        ' horizontal sep=1.3cm,vertical sep=1.35cm},width=.40\\linewidth,height=3cm,' ...
+        ' horizontal sep=1.0cm,vertical sep=1.0cm},width=.44\\linewidth,height=5.0cm,' ...
         'scale only axis,xtick={1,2,3,4},xticklabels={%d,%d,%d,%d},xmin=.6,xmax=4.4,' ...
-        'grid=major,tick label style={font=\\scriptsize},title style={font=\\small}]\n'], rows);
+        'grid=major,tick label style={font=\\scriptsize},title style={font=\\small},' ...
+        'ylabel style={font=\\scriptsize}]\n'], rows);
     for p = 1:5
-        fprintf(file, '\\nextgroupplot[title={%s}]\n', titles{p});
-        for d = 1:4
-            if d <= numel(names)
-                y = estimates((d-1)*numel(rows)+(1:numel(rows)), 3*p-1);
+        if p == 4
+            fprintf(file, '\\end{groupplot}\n\\end{tikzpicture}\n\\clearpage\n');
+            fprintf(file, ['\\begin{tikzpicture}\n\\begin{groupplot}[group style={group size=2 by 2,' ...
+                ' horizontal sep=1.0cm,vertical sep=1.0cm},width=.44\\linewidth,height=5.0cm,' ...
+                'scale only axis,xtick={1,2,3,4},xticklabels={%d,%d,%d,%d},xmin=.6,xmax=4.4,' ...
+                'grid=major,tick label style={font=\\scriptsize},title style={font=\\small},' ...
+                'ylabel style={font=\\scriptsize}]\n'], rows);
+        end
+        for panel = 1:2
+            if panel == 1
+                datasetIndices = [1 2]; % raw and nonnegative
             else
-                y = truth(:, p);
+                datasetIndices = 3; % synthetic fits and truth
             end
-            x = (1:numel(rows)) + (d-2.5)*0.09;
-            writePlot(file, x, y, ['only marks,' styles{d}]);
+            ylabel = titles{p};
+            if p == 1
+                if panel == 1
+                    fprintf(file, ['\\nextgroupplot[title={Raw vs nonnegative},ylabel={%s},' ...
+                        'legend style={at={(0.98,0.78)},anchor=north east}]\n'], ylabel);
+                else
+                    fprintf(file, '\\nextgroupplot[title={Synthetic fit vs truth},ylabel={%s}]\n', ylabel);
+                end
+            else
+                fprintf(file, '\\nextgroupplot[ylabel={%s}]\n', ylabel);
+            end
+            for idx = 1:numel(datasetIndices)
+                d = datasetIndices(idx);
+                if panel == 1
+                    offset = (idx - 1.5) * 0.10;
+                else
+                    offset = -0.07;
+                end
+                x = (1:numel(rows)).' + offset;
+                lower = zeros(numel(rows), 1);
+                upper = zeros(numel(rows), 1);
+                medianValue = zeros(numel(rows), 1);
+                for k = 1:numel(rows)
+                    row = (d - 1) * numel(rows) + k;
+                    lower(k) = posteriorLimits(1, p, row);
+                    upper(k) = posteriorLimits(2, p, row);
+                    medianValue(k) = AllParameterMedian(estimates, row, p);
+                end
+                for k = 1:numel(rows)
+                    fprintf(file, '\\addplot[black!65,very thick,forget plot] coordinates {(%.5g,%.7g) (%.5g,%.7g)};\n', ...
+                        x(k), lower(k), x(k), upper(k));
+                end
+                if panel == 1
+                    writePlot(file, x, medianValue, ...
+                        sprintf('%s,thick,%s,mark size=2.2pt', colors{idx}, markers{idx}));
+                else
+                    writePlot(file, x, medianValue, ...
+                        'blue!75!black,thick,mark=square*,mark size=2.2pt');
+                    writePlot(file, (1:numel(rows)).' + 0.07, truth(:, p), ...
+                        'black,thick,mark=diamond*,mark size=2.2pt');
+                end
+            end
+            if p == 1 && panel == 1
+                fprintf(file, '\\addlegendentry{Raw}\n\\addlegendentry{Nonnegative}\n');
+            elseif p == 1 && panel == 2
+                fprintf(file, '\\addlegendentry{Synthetic fit}\n\\addlegendentry{Truth}\n');
+            end
         end
     end
-    fprintf(file, '\\nextgroupplot[hide axis,xmin=0,xmax=1,ymin=0,ymax=1,legend pos=north west,legend style={draw=none,font=\\small}]\n');
-    labels = [names, "Synthetic truth"];
-    for d = 1:4
-        fprintf(file, '\\addlegendimage{only marks,%s}\\addlegendentry{%s}\n', styles{d}, labels(d));
-    end
     fprintf(file, '\\end{groupplot}\n\\end{tikzpicture}\n');
+    fprintf(file, ['\\begin{center}\\small Dark interval bars show 95\\%% credible intervals. ' ...
+        'Lines connect acquisition rows; the four x-axis labels are their row numbers.\\end{center}\n']);
+end
+
+function value = AllParameterMedian(estimates, row, parameter)
+    value = estimates(row, 3 * parameter - 1);
 end
